@@ -28,3 +28,6 @@ Thumbs.db
 
 ### Env / secrets ###
 .env
+
+### Uploads ###
+uploads/
