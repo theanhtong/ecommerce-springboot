@@ -60,7 +60,7 @@ public class ItemModel {
 
     @OneToMany(mappedBy = "model", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")
-    private List<ItemImage> images = new ArrayList<>();
+    private List<ModelImage> images = new ArrayList<>();
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -70,12 +70,12 @@ public class ItemModel {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public void addImage(ItemImage image) {
+    public void addImage(ModelImage image) {
         images.add(image);
         image.setModel(this);
     }
 
-    public void removeImage(ItemImage image) {
+    public void removeImage(ModelImage image) {
         images.remove(image);
         image.setModel(null);
     }

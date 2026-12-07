@@ -14,11 +14,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "item_images")
+@Table(name = "model_images")
 @Getter
 @Setter
 @NoArgsConstructor
-public class ItemImage {
+public class ModelImage {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
