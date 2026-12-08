@@ -26,4 +26,7 @@ public class Category {
 
     @Column(nullable = false, unique = true, length = 120)
     private String slug;
+
+    @Column(name = "sort_order", nullable = false)
+    private Integer sortOrder = 0;
 }

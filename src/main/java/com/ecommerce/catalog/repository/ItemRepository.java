@@ -12,6 +12,8 @@ public interface ItemRepository extends JpaRepository<Item, Long>, JpaSpecificat
 
     boolean existsBySlug(String slug);
 
+    long countByCategoryId(Long categoryId);
+
     @EntityGraph(attributePaths = "category")
     Optional<Item> findBySlugAndStatus(String slug, ItemStatus status);
 

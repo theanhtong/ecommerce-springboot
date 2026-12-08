@@ -57,7 +57,7 @@ public class ItemQueryService {
         params.put("offset", (long) page * size);
         String sql = """
                 SELECT i.id, i.slug, i.name, i.gender, i.created_at,
-                       c.id AS category_id, c.name AS category_name, c.slug AS category_slug,
+                       c.id AS category_id, c.name AS category_name, c.slug AS category_slug, c.sort_order AS category_sort_order,
                        MIN(m.price) AS min_price, MAX(m.price) AS max_price,
                        BOOL_OR(inv.quantity > 0) AS in_stock,
                        ARRAY_AGG(DISTINCT m.color ORDER BY m.color) AS colors
@@ -178,7 +178,7 @@ public class ItemQueryService {
         Array colorsArray = rs.getArray("colors");
         List<String> colors = colorsArray == null ? List.of() : Arrays.asList((String[]) colorsArray.getArray());
         CategoryResponse category = new CategoryResponse(rs.getLong("category_id"),
-                rs.getString("category_name"), rs.getString("category_slug"));
+                rs.getString("category_name"), rs.getString("category_slug"), rs.getInt("category_sort_order"));
         return new ItemSummaryResponse(rs.getLong("id"), rs.getString("slug"), rs.getString("name"),
                 Gender.valueOf(rs.getString("gender")), category, rs.getLong("min_price"), rs.getLong("max_price"),
                 rs.getBoolean("in_stock"), colors, null);
