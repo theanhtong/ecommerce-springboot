@@ -9,6 +9,8 @@ import com.ecommerce.catalog.service.ItemQueryService;
 import com.ecommerce.common.exception.BadRequestException;
 import com.ecommerce.common.response.ApiResponse;
 import com.ecommerce.common.response.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -22,12 +24,14 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Locale;
 
 @RestController
+@Tag(name = "Items")
 @RequestMapping("/api/items")
 @RequiredArgsConstructor
 public class ItemController {
 
     private final ItemQueryService itemQueryService;
 
+    @Operation(summary = "Search active items with filters, sorting and paging")
     @GetMapping
     public ApiResponse<PageResponse<ItemSummaryResponse>> search(
             @RequestParam(required = false) Long categoryId,
@@ -50,6 +54,7 @@ public class ItemController {
         return ApiResponse.ok(itemQueryService.search(criteria, page, pageSize));
     }
 
+    @Operation(summary = "Get an active item with its models, prices, stock and images")
     @GetMapping("/{slug}")
     public ApiResponse<ItemDetailResponse> getBySlug(@PathVariable String slug) {
         return ApiResponse.ok(itemQueryService.getBySlug(slug));

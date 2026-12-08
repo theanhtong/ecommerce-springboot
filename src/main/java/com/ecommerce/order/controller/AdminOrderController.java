@@ -11,6 +11,8 @@ import com.ecommerce.order.dto.admin.UpdatePaymentStatusRequest;
 import com.ecommerce.order.entity.OrderStatus;
 import com.ecommerce.order.entity.PaymentStatus;
 import com.ecommerce.order.service.AdminOrderService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -30,12 +32,14 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 @RestController
+@Tag(name = "Admin - Orders")
 @RequestMapping("/api/admin/orders")
 @RequiredArgsConstructor
 public class AdminOrderController {
 
     private final AdminOrderService adminOrderService;
 
+    @Operation(summary = "List orders with filters")
     @GetMapping
     public ApiResponse<PageResponse<AdminOrderSummaryResponse>> list(
             @RequestParam(required = false) OrderStatus status,
@@ -48,11 +52,13 @@ public class AdminOrderController {
         return ApiResponse.ok(adminOrderService.list(status, paymentStatus, q, from, to, page, size));
     }
 
+    @Operation(summary = "Get an order with customer and allowed next statuses")
     @GetMapping("/{code}")
     public ApiResponse<AdminOrderResponse> get(@PathVariable String code) {
         return ApiResponse.ok(adminOrderService.get(code));
     }
 
+    @Operation(summary = "Move an order to the next status")
     @PatchMapping("/{code}/status")
     public ApiResponse<AdminOrderResponse> updateStatus(@AuthenticationPrincipal Jwt jwt, @PathVariable String code,
                                                         @Valid @RequestBody UpdateOrderStatusRequest request) {
@@ -60,6 +66,7 @@ public class AdminOrderController {
                 Long.valueOf(jwt.getSubject())), "Order status updated");
     }
 
+    @Operation(summary = "Mark a paid order as refunded")
     @PatchMapping("/{code}/payment")
     public ApiResponse<AdminOrderResponse> updatePayment(@AuthenticationPrincipal Jwt jwt, @PathVariable String code,
                                                          @Valid @RequestBody UpdatePaymentStatusRequest request) {
@@ -67,6 +74,7 @@ public class AdminOrderController {
                 Long.valueOf(jwt.getSubject())), "Payment status updated");
     }
 
+    @Operation(summary = "Change the shipping address of a pending or confirmed order")
     @PutMapping("/{code}/address")
     public ApiResponse<AdminOrderResponse> updateAddress(@AuthenticationPrincipal Jwt jwt, @PathVariable String code,
                                                          @Valid @RequestBody UpdateOrderAddressRequest request) {
@@ -74,6 +82,7 @@ public class AdminOrderController {
                 "Order address updated");
     }
 
+    @Operation(summary = "Change item quantities of a pending or confirmed order")
     @PatchMapping("/{code}/items")
     public ApiResponse<AdminOrderResponse> updateItems(@AuthenticationPrincipal Jwt jwt, @PathVariable String code,
                                                        @Valid @RequestBody UpdateOrderItemsRequest request) {

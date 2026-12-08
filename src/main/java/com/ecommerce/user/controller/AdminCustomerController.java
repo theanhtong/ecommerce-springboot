@@ -6,6 +6,8 @@ import com.ecommerce.user.dto.admin.CustomerDetailResponse;
 import com.ecommerce.user.dto.admin.CustomerSummaryResponse;
 import com.ecommerce.user.dto.admin.LockCustomerRequest;
 import com.ecommerce.user.service.AdminCustomerService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -19,12 +21,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = "Admin - Customers")
 @RequestMapping("/api/admin/customers")
 @RequiredArgsConstructor
 public class AdminCustomerController {
 
     private final AdminCustomerService adminCustomerService;
 
+    @Operation(summary = "List customers with order count and delivered spend")
     @GetMapping
     public ApiResponse<PageResponse<CustomerSummaryResponse>> list(
             @RequestParam(required = false) String q,
@@ -34,11 +38,13 @@ public class AdminCustomerController {
         return ApiResponse.ok(adminCustomerService.list(q, locked, page, size));
     }
 
+    @Operation(summary = "Get a customer with recent orders")
     @GetMapping("/{customerId}")
     public ApiResponse<CustomerDetailResponse> get(@PathVariable Long customerId) {
         return ApiResponse.ok(adminCustomerService.get(customerId));
     }
 
+    @Operation(summary = "Lock or unlock a customer account")
     @PatchMapping("/{customerId}/lock")
     public ApiResponse<CustomerSummaryResponse> lock(@PathVariable Long customerId,
                                                      @Valid @RequestBody LockCustomerRequest request) {

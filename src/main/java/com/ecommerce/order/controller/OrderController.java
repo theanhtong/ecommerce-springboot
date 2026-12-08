@@ -10,6 +10,8 @@ import com.ecommerce.order.dto.OrderSummaryResponse;
 import com.ecommerce.order.entity.OrderStatus;
 import com.ecommerce.order.service.CheckoutService;
 import com.ecommerce.order.service.OrderService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = "Orders")
 @RequestMapping("/api/orders")
 @RequiredArgsConstructor
 public class OrderController {
@@ -34,12 +37,14 @@ public class OrderController {
     private final CheckoutService checkoutService;
     private final OrderService orderService;
 
+    @Operation(summary = "Preview totals for cart lines or a buy-now item without placing an order")
     @PostMapping("/preview")
     public ApiResponse<CheckoutPreviewResponse> preview(@AuthenticationPrincipal Jwt jwt,
                                                         @Valid @RequestBody CheckoutRequest request) {
         return ApiResponse.ok(checkoutService.preview(userId(jwt), request));
     }
 
+    @Operation(summary = "Place an order (COD only for now)")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<OrderResponse> place(@AuthenticationPrincipal Jwt jwt,
@@ -48,6 +53,7 @@ public class OrderController {
         return ApiResponse.ok(orderService.get(userId(jwt), code), "Order placed successfully");
     }
 
+    @Operation(summary = "List the current customer's orders")
     @GetMapping
     public ApiResponse<PageResponse<OrderSummaryResponse>> list(
             @AuthenticationPrincipal Jwt jwt,
@@ -57,11 +63,13 @@ public class OrderController {
         return ApiResponse.ok(orderService.list(userId(jwt), status, page, size));
     }
 
+    @Operation(summary = "Get one of the current customer's orders")
     @GetMapping("/{code}")
     public ApiResponse<OrderResponse> get(@AuthenticationPrincipal Jwt jwt, @PathVariable String code) {
         return ApiResponse.ok(orderService.get(userId(jwt), code));
     }
 
+    @Operation(summary = "Cancel a pending order")
     @PostMapping("/{code}/cancel")
     public ApiResponse<OrderResponse> cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable String code,
                                              @Valid @RequestBody(required = false) CancelOrderRequest request) {

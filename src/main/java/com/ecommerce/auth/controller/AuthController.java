@@ -11,6 +11,8 @@ import com.ecommerce.auth.service.AccountEmailService;
 import com.ecommerce.auth.service.AuthService;
 import com.ecommerce.common.response.ApiResponse;
 import com.ecommerce.user.dto.UserResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = "Auth")
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {
@@ -36,6 +39,7 @@ public class AuthController {
     private final RefreshTokenCookie refreshTokenCookie;
     private final AccountEmailService accountEmailService;
 
+    @Operation(summary = "Register a customer account and send a verification email")
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<Void> register(@Valid @RequestBody RegisterRequest request) {
@@ -43,6 +47,7 @@ public class AuthController {
         return ApiResponse.ok(null, "Registered successfully, please check your email to verify your account");
     }
 
+    @Operation(summary = "Log in, returns an access token and sets the refresh_token cookie")
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request,
                                                            HttpServletRequest httpRequest) {
@@ -50,6 +55,7 @@ public class AuthController {
         return withRefreshCookie(HttpStatus.OK, result, "Logged in successfully");
     }
 
+    @Operation(summary = "Rotate the refresh_token cookie and issue a new access token")
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<AuthResponse>> refresh(
             @CookieValue(name = AuthProperties.REFRESH_COOKIE_NAME, required = false) String refreshToken) {
@@ -57,6 +63,7 @@ public class AuthController {
         return withRefreshCookie(HttpStatus.OK, result, null);
     }
 
+    @Operation(summary = "Log out the current session and clear the refresh cookie")
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Void>> logout(
             @CookieValue(name = AuthProperties.REFRESH_COOKIE_NAME, required = false) String refreshToken) {
@@ -66,6 +73,7 @@ public class AuthController {
                 .body(ApiResponse.ok(null, "Logged out successfully"));
     }
 
+    @Operation(summary = "Log out from every session of the current user")
     @PostMapping("/logout-all")
     public ResponseEntity<ApiResponse<Void>> logoutAll(@AuthenticationPrincipal Jwt jwt) {
         int revoked = authService.logoutAll(userId(jwt));
@@ -74,12 +82,14 @@ public class AuthController {
                 .body(ApiResponse.ok(null, "Logged out from " + revoked + " session(s)"));
     }
 
+    @Operation(summary = "Send a password reset link if the email is registered")
     @PostMapping("/forgot-password")
     public ApiResponse<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         accountEmailService.forgotPassword(request.email());
         return ApiResponse.ok(null, "If the email is registered, a reset link has been sent");
     }
 
+    @Operation(summary = "Set a new password with a reset token and revoke all sessions")
     @PostMapping("/reset-password")
     public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         accountEmailService.resetPassword(request.token(), request.newPassword());
@@ -88,18 +98,21 @@ public class AuthController {
                 .body(ApiResponse.ok(null, "Password has been reset, please log in again"));
     }
 
+    @Operation(summary = "Verify the email address with a token from the verification email")
     @PostMapping("/verify-email")
     public ApiResponse<Void> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
         accountEmailService.verifyEmail(request.token());
         return ApiResponse.ok(null, "Email verified successfully");
     }
 
+    @Operation(summary = "Send a new verification email to the current user")
     @PostMapping("/resend-verification")
     public ApiResponse<Void> resendVerification(@AuthenticationPrincipal Jwt jwt) {
         accountEmailService.sendVerification(userId(jwt));
         return ApiResponse.ok(null, "Verification email sent");
     }
 
+    @Operation(summary = "Get the current user")
     @GetMapping("/me")
     public ApiResponse<UserResponse> me(@AuthenticationPrincipal Jwt jwt) {
         return ApiResponse.ok(authService.me(userId(jwt)));

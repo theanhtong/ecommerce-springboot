@@ -30,6 +30,13 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    private static final String[] API_DOCS_ENDPOINTS = {
+            "/v3/api-docs",
+            "/v3/api-docs/**",
+            "/swagger-ui.html",
+            "/swagger-ui/**"
+    };
+
     private static final String[] PUBLIC_AUTH_ENDPOINTS = {
             "/api/auth/register",
             "/api/auth/login",
@@ -53,6 +60,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/items/**", "/uploads/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, API_DOCS_ENDPOINTS).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/categories/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/categories/**").hasRole("ADMIN")
