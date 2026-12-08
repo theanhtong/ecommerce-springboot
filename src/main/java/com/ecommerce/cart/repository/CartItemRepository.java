@@ -21,6 +21,9 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
     @EntityGraph(attributePaths = {"model", "model.item"})
     Optional<CartItem> findByIdAndUserId(Long id, Long userId);
 
+    @EntityGraph(attributePaths = {"model", "model.item"})
+    List<CartItem> findByUserIdAndIdIn(Long userId, Collection<Long> ids);
+
     long countByUserId(Long userId);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
