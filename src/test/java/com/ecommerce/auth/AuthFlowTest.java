@@ -44,7 +44,7 @@ class AuthFlowTest {
         MvcResult result = register(randomEmail())
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.message").value("Registered successfully, please log in"))
+                .andExpect(jsonPath("$.message").value("Registered successfully, please check your email to verify your account"))
                 .andExpect(jsonPath("$.data").doesNotExist())
                 .andReturn();
 

@@ -14,6 +14,8 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
 
     Optional<Session> findByRefreshTokenHash(String refreshTokenHash);
 
+    boolean existsByIdAndRevokedAtIsNullAndExpiresAtAfter(UUID id, Instant now);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Session s set s.revokedAt = :now where s.user.id = :userId and s.revokedAt is null")
     int revokeAllByUserId(@Param("userId") Long userId, @Param("now") Instant now);

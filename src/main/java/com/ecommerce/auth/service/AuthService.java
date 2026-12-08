@@ -4,6 +4,7 @@ import com.ecommerce.auth.dto.AuthResponse;
 import com.ecommerce.auth.dto.LoginRequest;
 import com.ecommerce.auth.dto.RegisterRequest;
 import com.ecommerce.common.exception.BusinessException;
+import com.ecommerce.common.exception.ForbiddenException;
 import com.ecommerce.common.exception.NotFoundException;
 import com.ecommerce.common.exception.UnauthorizedException;
 import com.ecommerce.user.dto.UserResponse;
@@ -21,15 +22,19 @@ import java.util.Optional;
 public class AuthService {
 
     private static final String INVALID_CREDENTIALS = "Invalid email or password";
+    private static final String ACCOUNT_LOCKED = "Account is locked, please contact the shop";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final SessionService sessionService;
     private final TokenService tokenService;
+    private final AccountEmailService accountEmailService;
     private final String dummyPasswordHash;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       SessionService sessionService, TokenService tokenService) {
+                       SessionService sessionService, TokenService tokenService,
+                       AccountEmailService accountEmailService) {
+        this.accountEmailService = accountEmailService;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.sessionService = sessionService;
@@ -49,7 +54,8 @@ public class AuthService {
         user.setFullName(request.fullName().trim());
         user.setPhone(blankToNull(request.phone()));
         user.setRole(Role.CUSTOMER);
-        userRepository.save(user);
+        userRepository.saveAndFlush(user);
+        accountEmailService.issueVerification(user);
     }
 
     @Transactional
@@ -60,6 +66,9 @@ public class AuthService {
         if (user.isEmpty() || !matches) {
             throw new UnauthorizedException(INVALID_CREDENTIALS);
         }
+        if (user.get().isLocked()) {
+            throw new ForbiddenException(ACCOUNT_LOCKED);
+        }
         return startSession(user.get(), client);
     }
 
@@ -69,6 +78,9 @@ public class AuthService {
             throw new UnauthorizedException("Refresh token is missing");
         }
         SessionService.IssuedSession issued = sessionService.rotate(rawRefreshToken);
+        if (issued.session().getUser().isLocked()) {
+            throw new ForbiddenException(ACCOUNT_LOCKED);
+        }
         return toResult(issued.session().getUser(), issued);
     }
 

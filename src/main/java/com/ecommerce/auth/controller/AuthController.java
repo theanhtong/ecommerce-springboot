@@ -2,8 +2,12 @@ package com.ecommerce.auth.controller;
 
 import com.ecommerce.auth.config.AuthProperties;
 import com.ecommerce.auth.dto.AuthResponse;
+import com.ecommerce.auth.dto.ForgotPasswordRequest;
 import com.ecommerce.auth.dto.LoginRequest;
 import com.ecommerce.auth.dto.RegisterRequest;
+import com.ecommerce.auth.dto.ResetPasswordRequest;
+import com.ecommerce.auth.dto.VerifyEmailRequest;
+import com.ecommerce.auth.service.AccountEmailService;
 import com.ecommerce.auth.service.AuthService;
 import com.ecommerce.common.response.ApiResponse;
 import com.ecommerce.user.dto.UserResponse;
@@ -30,12 +34,13 @@ public class AuthController {
 
     private final AuthService authService;
     private final RefreshTokenCookie refreshTokenCookie;
+    private final AccountEmailService accountEmailService;
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<Void> register(@Valid @RequestBody RegisterRequest request) {
         authService.register(request);
-        return ApiResponse.ok(null, "Registered successfully, please log in");
+        return ApiResponse.ok(null, "Registered successfully, please check your email to verify your account");
     }
 
     @PostMapping("/login")
@@ -67,6 +72,32 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookie.clear())
                 .body(ApiResponse.ok(null, "Logged out from " + revoked + " session(s)"));
+    }
+
+    @PostMapping("/forgot-password")
+    public ApiResponse<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        accountEmailService.forgotPassword(request.email());
+        return ApiResponse.ok(null, "If the email is registered, a reset link has been sent");
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        accountEmailService.resetPassword(request.token(), request.newPassword());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshTokenCookie.clear())
+                .body(ApiResponse.ok(null, "Password has been reset, please log in again"));
+    }
+
+    @PostMapping("/verify-email")
+    public ApiResponse<Void> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        accountEmailService.verifyEmail(request.token());
+        return ApiResponse.ok(null, "Email verified successfully");
+    }
+
+    @PostMapping("/resend-verification")
+    public ApiResponse<Void> resendVerification(@AuthenticationPrincipal Jwt jwt) {
+        accountEmailService.sendVerification(userId(jwt));
+        return ApiResponse.ok(null, "Verification email sent");
     }
 
     @GetMapping("/me")
