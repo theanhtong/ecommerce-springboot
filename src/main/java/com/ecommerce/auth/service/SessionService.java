@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -63,6 +64,11 @@ public class SessionService {
     @Transactional
     public int revokeAll(Long userId) {
         return sessionRepository.revokeAllByUserId(userId, Instant.now());
+    }
+
+    @Transactional
+    public int revokeOthers(Long userId, UUID keepSessionId) {
+        return sessionRepository.revokeAllByUserIdExcept(userId, keepSessionId, Instant.now());
     }
 
     @Scheduled(cron = "0 0 3 * * *")
