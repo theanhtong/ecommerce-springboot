@@ -1,14 +1,16 @@
 package com.ecommerce.media;
 
+import com.ecommerce.catalog.entity.Category;
+import com.ecommerce.catalog.repository.CategoryRepository;
+import com.ecommerce.common.exception.BadRequestException;
 import com.ecommerce.common.storage.LocalStorageService;
 import com.ecommerce.media.dto.ImageCleanupResponse;
 import com.ecommerce.media.service.ImageCleanupService;
-import com.ecommerce.common.exception.BadRequestException;
+import com.ecommerce.support.IntegrationTest;
+import com.ecommerce.user.entity.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.MediaType;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,13 +21,11 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "app.storage.local-dir=target/test-uploads",
-        "app.media.cleanup.enabled=false"
-})
-@Transactional
-class ImageCleanupTest {
+class ImageCleanupTest extends IntegrationTest {
 
     @Autowired
     private ImageCleanupService cleanupService;
@@ -34,7 +34,7 @@ class ImageCleanupTest {
     private LocalStorageService storage;
 
     @Autowired
-    private JdbcClient jdbc;
+    private CategoryRepository categoryRepository;
 
     @Test
     void deletesOnlyOldUnreferencedImages() throws Exception {
@@ -44,14 +44,7 @@ class ImageCleanupTest {
         String usedByModel = storage.store(folder, "used-model.png", new byte[]{5});
         String usedByOrder = storage.store(folder, "used-order.png", new byte[]{6});
         age(orphanOld, usedByModel, usedByOrder);
-
-        Long modelId = jdbc.sql("SELECT id FROM item_models ORDER BY id LIMIT 1").query(Long.class).optional().orElse(null);
-        Long orderItemId = jdbc.sql("SELECT id FROM order_items ORDER BY id LIMIT 1").query(Long.class).optional().orElse(null);
-        org.junit.jupiter.api.Assumptions.assumeTrue(modelId != null && orderItemId != null,
-                "needs at least one model and one order item in the database");
-        jdbc.sql("INSERT INTO model_images (model_id, url, sort_order) VALUES (:m, :u, 99)")
-                .param("m", modelId).param("u", usedByModel).update();
-        jdbc.sql("UPDATE order_items SET image_url = :u WHERE id = :id").param("u", usedByOrder).param("id", orderItemId).update();
+        referenceFromOrderThenModel(usedByOrder, usedByModel);
 
         ImageCleanupResponse dry = cleanupService.cleanup(true, 24);
         assertThat(dry.orphanUrls()).contains(orphanOld).doesNotContain(orphanNew, usedByModel, usedByOrder);
@@ -67,6 +60,40 @@ class ImageCleanupTest {
 
         assertThatThrownBy(() -> cleanupService.cleanup(true, 0)).isInstanceOf(BadRequestException.class);
         assertThat(storage.delete("/etc/passwd")).isFalse();
+    }
+
+    private void referenceFromOrderThenModel(String orderImage, String modelImage) throws Exception {
+        String admin = loginAs(Role.ADMIN);
+        String customer = loginAs(Role.CUSTOMER);
+        Category category = new Category();
+        category.setName("Cleanup test");
+        category.setSlug("cleanup-test-" + UUID.randomUUID());
+        Long categoryId = categoryRepository.save(category).getId();
+
+        String item = mvc.perform(as(admin, post("/api/admin/items")).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"categoryId":%d,"name":"Áo Cleanup","status":"ACTIVE","models":[
+                                  {"color":"Xanh","size":"S","price":100000,"quantity":5,"images":["%s"]}]}
+                                """.formatted(categoryId, orderImage)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        Long itemId = id(item, "$.data.id");
+        Long modelId = id(item, "$.data.models[0].id");
+
+        Long addressId = id(mvc.perform(as(customer, post("/api/addresses")).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"recipientName":"Nguyễn Văn A","recipientPhone":"0912345678",
+                                 "province":"TP. Hồ Chí Minh","ward":"Phường Bến Nghé","streetAddress":"12 Lê Lợi"}
+                                """))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.data.id");
+        mvc.perform(as(customer, post("/api/orders")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"modelId\":%d,\"quantity\":1,\"addressId\":%d,\"paymentMethod\":\"COD\"}"
+                                .formatted(modelId, addressId)))
+                .andExpect(status().isCreated());
+
+        mvc.perform(as(admin, put("/api/admin/items/{id}/models/{m}", itemId, modelId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"price\":100000,\"sortOrder\":0,\"status\":\"ACTIVE\",\"images\":[\"%s\"]}".formatted(modelImage)))
+                .andExpect(status().isOk());
     }
 
     private void age(String... urls) throws Exception {

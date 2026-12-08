@@ -4,23 +4,16 @@ import com.ecommerce.catalog.entity.Category;
 import com.ecommerce.catalog.repository.CategoryRepository;
 import com.ecommerce.notification.event.EmailRequestedEvent;
 import com.ecommerce.notification.service.EmailMessage;
+import com.ecommerce.support.IntegrationTest;
 import com.ecommerce.user.entity.Role;
-import com.ecommerce.user.entity.User;
-import com.ecommerce.user.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -39,25 +32,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional
 @RecordApplicationEvents
-class AdminToolsFlowTest {
-
-    private static final String PASSWORD = "password123";
-
-    @Autowired
-    private MockMvc mvc;
-
-    @Autowired
-    private UserRepository userRepository;
+class AdminToolsFlowTest extends IntegrationTest {
 
     @Autowired
     private CategoryRepository categoryRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
 
     @Autowired
     private ApplicationEvents events;
@@ -74,10 +53,10 @@ class AdminToolsFlowTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        adminToken = login(createUser(Role.ADMIN));
+        adminToken = tokenFor(createUser(Role.ADMIN));
         customerEmail = createUser(Role.CUSTOMER);
         customerId = userRepository.findByEmail(customerEmail).orElseThrow().getId();
-        customerToken = login(customerEmail);
+        customerToken = tokenFor(customerEmail);
 
         Category category = new Category();
         category.setName("Admin tools test");
@@ -164,7 +143,7 @@ class AdminToolsFlowTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"locked\":false}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.locked").value(false));
-        login(customerEmail);
+        tokenFor(customerEmail);
     }
 
     @Test
@@ -341,35 +320,9 @@ class AdminToolsFlowTest {
         return JsonPath.read(body, "$.data.models[*].quantity");
     }
 
-    private String createUser(Role role) {
-        String email = role.name().toLowerCase() + "-" + UUID.randomUUID() + "@test.local";
-        User user = new User();
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(PASSWORD));
-        user.setFullName("Test " + role.name());
-        user.setRole(role);
-        userRepository.save(user);
-        return email;
-    }
-
-    private String login(String email) throws Exception {
-        String body = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, PASSWORD)))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return JsonPath.read(body, "$.data.accessToken");
-    }
-
-    private static Long id(String json, String path) {
-        return ((Number) JsonPath.read(json, path)).longValue();
-    }
-
     private static Long id(String json, String filterPath, boolean first) {
         List<Number> ids = JsonPath.read(json, filterPath);
         return ids.getFirst().longValue();
     }
 
-    private static <T extends AbstractMockHttpServletRequestBuilder<?>> T as(String token, T builder) {
-        builder.header("Authorization", "Bearer " + token);
-        return builder;
-    }
 }

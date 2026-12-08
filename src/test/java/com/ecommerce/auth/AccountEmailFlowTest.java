@@ -2,20 +2,17 @@ package com.ecommerce.auth;
 
 import com.ecommerce.notification.event.EmailRequestedEvent;
 import com.ecommerce.notification.service.EmailMessage;
+import com.ecommerce.support.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -28,18 +25,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional
 @RecordApplicationEvents
-class AccountEmailFlowTest {
+class AccountEmailFlowTest extends IntegrationTest {
 
-    private static final String PASSWORD = "password123";
     private static final String NEW_PASSWORD = "brand-new-pass-789";
     private static final Pattern TOKEN = Pattern.compile("token=([A-Za-z0-9_-]+)");
-
-    @Autowired
-    private MockMvc mvc;
 
     @Autowired
     private ApplicationEvents events;

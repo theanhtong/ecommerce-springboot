@@ -5,21 +5,14 @@ import com.ecommerce.address.repository.AddressRepository;
 import com.ecommerce.order.entity.Order;
 import com.ecommerce.order.entity.PaymentMethod;
 import com.ecommerce.order.repository.OrderRepository;
+import com.ecommerce.support.IntegrationTest;
 import com.ecommerce.user.entity.Role;
-import com.ecommerce.user.entity.User;
-import com.ecommerce.user.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
@@ -34,18 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional
-class AddressFlowTest {
-
-    private static final String PASSWORD = "password123";
-
-    @Autowired
-    private MockMvc mvc;
-
-    @Autowired
-    private UserRepository userRepository;
+class AddressFlowTest extends IntegrationTest {
 
     @Autowired
     private AddressRepository addressRepository;
@@ -53,21 +35,18 @@ class AddressFlowTest {
     @Autowired
     private OrderRepository orderRepository;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
     private String token;
     private Long userId;
 
     @BeforeEach
     void setUp() throws Exception {
-        token = loginAs(Role.CUSTOMER);
+        token = signIn(Role.CUSTOMER);
     }
 
     @Test
     void addressesRequireCustomerLogin() throws Exception {
         mvc.perform(get("/api/addresses")).andExpect(status().isUnauthorized());
-        mvc.perform(as(loginAs(Role.ADMIN), get("/api/addresses"))).andExpect(status().isForbidden());
+        mvc.perform(as(signIn(Role.ADMIN), get("/api/addresses"))).andExpect(status().isForbidden());
     }
 
     @Test
@@ -175,7 +154,7 @@ class AddressFlowTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("You can save at most 10 addresses"));
 
-        String other = loginAs(Role.CUSTOMER);
+        String other = signIn(Role.CUSTOMER);
         mvc.perform(as(other, get("/api/addresses/{id}", id))).andExpect(status().isNotFound());
         mvc.perform(as(other, put("/api/addresses/{id}", id)).contentType(MediaType.APPLICATION_JSON)
                 .content(body("X", "0912345678", null))).andExpect(status().isNotFound());
@@ -212,26 +191,11 @@ class AddressFlowTest {
         return ((Number) JsonPath.read(json, "$.data.id")).longValue();
     }
 
-    private String loginAs(Role role) throws Exception {
-        String email = role.name().toLowerCase() + "-" + UUID.randomUUID() + "@test.local";
-        User user = new User();
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(PASSWORD));
-        user.setFullName("Test " + role.name());
-        user.setRole(role);
-        Long id = userRepository.save(user).getId();
+    private String signIn(Role role) throws Exception {
+        TestUser user = newUser(role);
         if (role == Role.CUSTOMER && userId == null) {
-            userId = id;
+            userId = user.id();
         }
-        String json = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, PASSWORD)))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(json, "$.data.accessToken");
-    }
-
-    private static <T extends AbstractMockHttpServletRequestBuilder<?>> T as(String token, T builder) {
-        builder.header("Authorization", "Bearer " + token);
-        return builder;
+        return user.token();
     }
 }
