@@ -46,6 +46,9 @@ public class OrderService {
         if (!OrderStatusFlow.customerCanCancel(order.getStatus())) {
             throw new BusinessException("Order can only be cancelled while it is pending, please contact the shop");
         }
+        if (order.getPaymentStatus() == com.ecommerce.order.entity.PaymentStatus.PAID) {
+            throw new BusinessException("Order has been paid, please contact the shop to cancel");
+        }
         String note = reason == null || reason.isBlank() ? "Cancelled by customer" : reason.trim();
         lifecycleService.changeStatus(order, OrderStatus.CANCELLED, userId, note);
         return toResponse(find(userId, code));

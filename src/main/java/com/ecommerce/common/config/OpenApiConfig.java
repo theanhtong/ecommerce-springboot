@@ -24,7 +24,8 @@ public class OpenApiConfig {
 
     private static final Set<String> PUBLIC_AUTH_POSTS = Set.of(
             "/api/auth/register", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
-            "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/verify-email");
+            "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/verify-email",
+            "/api/payments/sepay/webhook");
 
     private static final List<String> PUBLIC_GET_PREFIXES = List.of("/api/categories", "/api/items");
 
@@ -38,9 +39,11 @@ public class OpenApiConfig {
         TAGS.put("Cart", "Customer cart with live stock status");
         TAGS.put("Addresses", "Customer address book");
         TAGS.put("Orders", "Customer checkout and order history");
+        TAGS.put("Payments", "Payment gateway webhooks");
         TAGS.put("Admin - Items", "Manage items, models and stock");
         TAGS.put("Admin - Orders", "Manage orders");
         TAGS.put("Admin - Customers", "Customer list and account locking");
+        TAGS.put("Admin - Payments", "Received bank transfers and manual matching");
         TAGS.put("Admin - Stats", "Sales and stock reports");
         TAGS.put("Admin - Uploads", "Image uploads and cleanup");
     }

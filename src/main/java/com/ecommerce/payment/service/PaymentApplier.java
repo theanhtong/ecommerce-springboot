@@ -1,0 +1,79 @@
+package com.ecommerce.payment.service;
+
+import com.ecommerce.notification.service.OrderNotifier;
+import com.ecommerce.order.entity.Order;
+import com.ecommerce.order.entity.OrderStatus;
+import com.ecommerce.order.entity.PaymentStatus;
+import com.ecommerce.order.repository.OrderRepository;
+import com.ecommerce.order.service.OrderLifecycleService;
+import com.ecommerce.payment.entity.Payment;
+import com.ecommerce.payment.entity.PaymentResult;
+import com.ecommerce.payment.repository.PaymentRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+
+@Component
+@RequiredArgsConstructor
+public class PaymentApplier {
+
+    private final PaymentRepository paymentRepository;
+    private final OrderRepository orderRepository;
+    private final OrderLifecycleService lifecycleService;
+    private final OrderNotifier orderNotifier;
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void apply(Payment payment, Order order, Long actorId) {
+        payment.setOrder(order);
+        String amount = OrderNotifier.money(payment.getAmount());
+        Instant paidAt = payment.getTransactionAt() == null ? Instant.now() : payment.getTransactionAt();
+
+        if (order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.RETURNED) {
+            payment.setResult(PaymentResult.LATE);
+            payment.setNote("Order was " + order.getStatus().name().toLowerCase() + ", refund required");
+            paymentRepository.saveAndFlush(payment);
+            if (order.getPaymentStatus() != PaymentStatus.PAID) {
+                order.setPaymentStatus(PaymentStatus.PAID);
+                order.setPaidAt(paidAt);
+                order.setPaymentExpiresAt(null);
+                orderRepository.flush();
+            }
+            lifecycleService.recordNote(order, actorId,
+                    "Bank transfer of " + amount + " received after the order was closed, refund required");
+            return;
+        }
+        if (order.getPaymentStatus() == PaymentStatus.PAID || order.getPaymentStatus() == PaymentStatus.REFUNDED) {
+            payment.setResult(PaymentResult.EXCESS);
+            payment.setNote("Order was already paid, refund required");
+            paymentRepository.saveAndFlush(payment);
+            lifecycleService.recordNote(order, actorId,
+                    "Extra bank transfer of " + amount + " received, refund required");
+            return;
+        }
+
+        payment.setResult(PaymentResult.APPLIED);
+        paymentRepository.saveAndFlush(payment);
+        long paid = paymentRepository.sumByOrderAndResult(order.getId(), PaymentResult.APPLIED);
+        long remaining = order.getTotal() - paid;
+        order.setPaymentExpiresAt(null);
+        if (remaining <= 0) {
+            order.setPaymentStatus(PaymentStatus.PAID);
+            order.setPaidAt(paidAt);
+            if (remaining < 0) {
+                payment.setNote("Overpaid by " + OrderNotifier.money(-remaining) + ", refund the difference");
+            }
+        } else {
+            payment.setNote("Partial payment, " + OrderNotifier.money(remaining) + " remaining");
+        }
+        paymentRepository.flush();
+        orderRepository.flush();
+        lifecycleService.recordNote(order, actorId, remaining <= 0
+                ? "Bank transfer of " + amount + " received, order is paid"
+                + (remaining < 0 ? " (overpaid by " + OrderNotifier.money(-remaining) + ")" : "")
+                : "Partial bank transfer of " + amount + " received, " + OrderNotifier.money(remaining) + " remaining");
+        orderNotifier.paymentReceived(order, payment.getAmount(), Math.max(remaining, 0));
+    }
+}

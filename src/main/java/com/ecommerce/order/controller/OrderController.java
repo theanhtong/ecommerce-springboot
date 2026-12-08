@@ -10,6 +10,8 @@ import com.ecommerce.order.dto.OrderSummaryResponse;
 import com.ecommerce.order.entity.OrderStatus;
 import com.ecommerce.order.service.CheckoutService;
 import com.ecommerce.order.service.OrderService;
+import com.ecommerce.payment.dto.PaymentInfoResponse;
+import com.ecommerce.payment.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -36,6 +38,7 @@ public class OrderController {
 
     private final CheckoutService checkoutService;
     private final OrderService orderService;
+    private final PaymentService paymentService;
 
     @Operation(summary = "Preview totals for cart lines or a buy-now item without placing an order")
     @PostMapping("/preview")
@@ -44,7 +47,7 @@ public class OrderController {
         return ApiResponse.ok(checkoutService.preview(userId(jwt), request));
     }
 
-    @Operation(summary = "Place an order (COD only for now)")
+    @Operation(summary = "Place an order paid by COD or bank transfer (BANK_QR)")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<OrderResponse> place(@AuthenticationPrincipal Jwt jwt,
@@ -75,6 +78,12 @@ public class OrderController {
                                              @Valid @RequestBody(required = false) CancelOrderRequest request) {
         return ApiResponse.ok(orderService.cancel(userId(jwt), code, request == null ? null : request.reason()),
                 "Order cancelled");
+    }
+
+    @Operation(summary = "Bank transfer details and VietQR image for a BANK_QR order")
+    @GetMapping("/{code}/payment")
+    public ApiResponse<PaymentInfoResponse> payment(@AuthenticationPrincipal Jwt jwt, @PathVariable String code) {
+        return ApiResponse.ok(paymentService.info(userId(jwt), code));
     }
 
     private static Long userId(Jwt jwt) {

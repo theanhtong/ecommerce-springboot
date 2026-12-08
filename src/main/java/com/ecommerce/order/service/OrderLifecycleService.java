@@ -95,7 +95,7 @@ public class OrderLifecycleService {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void recordEdit(Order order, Long actorId, String note) {
+    public void recordNote(Order order, Long actorId, String note) {
         record(order, order.getStatus(), order.getStatus(), actorId, note);
     }
 

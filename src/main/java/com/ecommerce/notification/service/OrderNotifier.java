@@ -60,6 +60,23 @@ public class OrderNotifier {
         publish(order, "Order " + order.getCode() + " is now " + status, body.toString());
     }
 
+    public void paymentReceived(Order order, long amount, long remaining) {
+        StringBuilder body = new StringBuilder();
+        body.append("Hi ").append(order.getUser().getFullName()).append(",\n\n")
+                .append("We received your bank transfer of ").append(money(amount))
+                .append(" for order ").append(order.getCode()).append(".\n");
+        if (remaining > 0) {
+            body.append("Your order total is ").append(money(order.getTotal())).append(", please transfer the remaining ")
+                    .append(money(remaining)).append(" with the content ").append(order.getCode()).append(".\n");
+        } else {
+            body.append("Your order is now paid and will be confirmed shortly.\n");
+        }
+        body.append("\nDetails: ").append(orderLink(order)).append('\n');
+        publish(order, remaining > 0
+                ? "Partial payment received for order " + order.getCode()
+                : "Payment received for order " + order.getCode(), body.toString());
+    }
+
     private void publish(Order order, String subject, String body) {
         publisher.publishEvent(new EmailRequestedEvent(new EmailMessage(order.getUser().getEmail(), subject, body)));
     }
@@ -73,7 +90,7 @@ public class OrderNotifier {
                 + a.getWard() + ", " + a.getProvince();
     }
 
-    static String money(long amount) {
+    public static String money(long amount) {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.ROOT);
         symbols.setGroupingSeparator('.');
         return new DecimalFormat("#,##0", symbols).format(amount) + " VND";

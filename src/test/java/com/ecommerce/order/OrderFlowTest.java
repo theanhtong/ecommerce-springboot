@@ -152,9 +152,6 @@ class OrderFlowTest extends IntegrationTest {
     @Test
     void invalidRequestsAreRejected() throws Exception {
         Long s = addToCart(blueS, 1);
-        place("{\"cartItemIds\":[%d],\"addressId\":%d,\"paymentMethod\":\"BANK_QR\"}".formatted(s, addressId))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Payment method BANK_QR is not supported yet, please choose COD"));
         place("{\"cartItemIds\":[%d],\"paymentMethod\":\"COD\"}".formatted(s))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Address is required"));

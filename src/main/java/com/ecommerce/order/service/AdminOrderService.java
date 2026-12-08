@@ -20,6 +20,8 @@ import com.ecommerce.order.entity.Order;
 import com.ecommerce.order.entity.OrderStatus;
 import com.ecommerce.order.entity.PaymentStatus;
 import com.ecommerce.order.repository.OrderRepository;
+import com.ecommerce.payment.entity.PaymentResult;
+import com.ecommerce.payment.repository.PaymentRepository;
 import com.ecommerce.order.repository.OrderStatusHistoryRepository;
 import com.ecommerce.user.entity.User;
 import jakarta.persistence.criteria.Predicate;
@@ -53,6 +55,7 @@ public class AdminOrderService {
     private final OrderLifecycleService lifecycleService;
     private final AddressRepository addressRepository;
     private final InventoryService inventoryService;
+    private final PaymentRepository paymentRepository;
 
     @Transactional(readOnly = true)
     public PageResponse<AdminOrderSummaryResponse> list(OrderStatus status, PaymentStatus paymentStatus, String keyword,
@@ -130,7 +133,7 @@ public class AdminOrderService {
         orderRepository.flush();
 
         String summary = "Admin changed shipping address from [" + describe(current) + "] to [" + describe(copy) + "]";
-        lifecycleService.recordEdit(order, adminId, withNote(summary, request.note()));
+        lifecycleService.recordNote(order, adminId, withNote(summary, request.note()));
         return toResponse(find(code));
     }
 
@@ -140,6 +143,9 @@ public class AdminOrderService {
         ensureEditable(order);
         if (order.getPaymentStatus() != PaymentStatus.UNPAID) {
             throw new BusinessException("Items of a paid order cannot be changed");
+        }
+        if (paymentRepository.sumByOrderAndResult(order.getId(), PaymentResult.APPLIED) > 0) {
+            throw new BusinessException("Items cannot be changed after a bank transfer was received for this order");
         }
 
         Map<Long, Integer> changes = new LinkedHashMap<>();
@@ -209,7 +215,7 @@ public class AdminOrderService {
 
         String summary = "Admin updated items: " + String.join("; ", descriptions)
                 + ", total " + oldTotal + " -> " + order.getTotal();
-        lifecycleService.recordEdit(order, adminId, withNote(summary, request.note()));
+        lifecycleService.recordNote(order, adminId, withNote(summary, request.note()));
 
         stockChanges.stream()
                 .sorted(Comparator.comparing(c -> c.model().getId()))

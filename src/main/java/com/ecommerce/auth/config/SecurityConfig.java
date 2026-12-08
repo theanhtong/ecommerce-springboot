@@ -37,6 +37,8 @@ public class SecurityConfig {
             "/swagger-ui/**"
     };
 
+    private static final String[] PAYMENT_WEBHOOKS = {"/api/payments/sepay/webhook"};
+
     private static final String[] PUBLIC_AUTH_ENDPOINTS = {
             "/api/auth/register",
             "/api/auth/login",
@@ -61,6 +63,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/items/**", "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.GET, API_DOCS_ENDPOINTS).permitAll()
+                        .requestMatchers(HttpMethod.POST, PAYMENT_WEBHOOKS).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/categories/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/categories/**").hasRole("ADMIN")
@@ -86,7 +89,8 @@ public class SecurityConfig {
 
     private BearerTokenResolver bearerTokenResolver() {
         DefaultBearerTokenResolver delegate = new DefaultBearerTokenResolver();
-        Set<String> skipped = Set.of(PUBLIC_AUTH_ENDPOINTS);
+        Set<String> skipped = new java.util.HashSet<>(List.of(PUBLIC_AUTH_ENDPOINTS));
+        skipped.addAll(List.of(PAYMENT_WEBHOOKS));
         return (HttpServletRequest request) ->
                 skipped.contains(request.getRequestURI()) ? null : delegate.resolve(request);
     }

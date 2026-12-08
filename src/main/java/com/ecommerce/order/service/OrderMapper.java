@@ -9,6 +9,7 @@ import com.ecommerce.order.dto.OrderSummaryResponse;
 import com.ecommerce.order.dto.admin.AdminOrderSummaryResponse;
 import com.ecommerce.order.entity.Order;
 import com.ecommerce.order.entity.OrderItem;
+import com.ecommerce.order.entity.PaymentStatus;
 import com.ecommerce.order.entity.OrderStatusHistory;
 
 import java.util.Comparator;
@@ -34,7 +35,8 @@ public final class OrderMapper {
                 .toList();
         return new OrderResponse(order.getCode(), order.getStatus(), order.getPaymentMethod(),
                 order.getPaymentStatus(), order.getSubtotal(), order.getShippingFee(), order.getTotal(),
-                order.getNote(), order.getCancelReason(), OrderStatusFlow.customerCanCancel(order.getStatus()),
+                order.getNote(), order.getCancelReason(), OrderStatusFlow.customerCanCancel(order.getStatus())
+                        && order.getPaymentStatus() != PaymentStatus.PAID,
                 address, items, historyResponses, order.getPaidAt(), order.getCreatedAt(), order.getUpdatedAt());
     }
 

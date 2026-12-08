@@ -23,11 +23,13 @@ import com.ecommerce.order.entity.OrderStatus;
 import com.ecommerce.order.entity.PaymentMethod;
 import com.ecommerce.order.entity.PaymentStatus;
 import com.ecommerce.order.repository.OrderRepository;
+import com.ecommerce.payment.config.PaymentProperties;
 import com.ecommerce.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -48,6 +50,7 @@ public class CheckoutService {
     private final OrderLifecycleService lifecycleService;
     private final OrderCodeGenerator codeGenerator;
     private final OrderProperties properties;
+    private final PaymentProperties paymentProperties;
 
     @Transactional(readOnly = true)
     public CheckoutPreviewResponse preview(Long userId, CheckoutRequest request) {
@@ -60,8 +63,8 @@ public class CheckoutService {
         if (request.paymentMethod() == null) {
             throw new BadRequestException("Payment method is required");
         }
-        if (request.paymentMethod() == PaymentMethod.BANK_QR) {
-            throw new BadRequestException("Payment method BANK_QR is not supported yet, please choose COD");
+        if (request.paymentMethod() == PaymentMethod.BANK_QR && !paymentProperties.bankTransferEnabled()) {
+            throw new BadRequestException("Bank transfer is not available right now, please choose COD");
         }
         if (request.addressId() == null) {
             throw new BadRequestException("Address is required");
@@ -83,6 +86,9 @@ public class CheckoutService {
         order.setStatus(OrderStatus.PENDING);
         order.setPaymentMethod(request.paymentMethod());
         order.setPaymentStatus(PaymentStatus.UNPAID);
+        if (request.paymentMethod() == PaymentMethod.BANK_QR) {
+            order.setPaymentExpiresAt(Instant.now().plus(paymentProperties.expireAfter()));
+        }
         order.setSubtotal(totals.subtotal());
         order.setShippingFee(totals.shippingFee());
         order.setTotal(totals.total());
