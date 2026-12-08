@@ -9,6 +9,7 @@ import com.ecommerce.inventory.entity.StockMovementReason;
 import com.ecommerce.inventory.repository.InventoryRepository;
 import com.ecommerce.inventory.repository.StockMovementRepository;
 import com.ecommerce.order.entity.Order;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ public class InventoryService {
 
     private final InventoryRepository inventoryRepository;
     private final StockMovementRepository stockMovementRepository;
+    private final EntityManager entityManager;
 
     @Transactional
     public Inventory create(ItemModel model, int initialQuantity) {
@@ -64,8 +66,8 @@ public class InventoryService {
 
     private void record(ItemModel model, Order order, int change, StockMovementReason reason) {
         StockMovement movement = new StockMovement();
-        movement.setModel(model);
-        movement.setOrder(order);
+        movement.setModel(entityManager.getReference(ItemModel.class, model.getId()));
+        movement.setOrder(order == null ? null : entityManager.getReference(Order.class, order.getId()));
         movement.setChange(change);
         movement.setReason(reason);
         stockMovementRepository.save(movement);
