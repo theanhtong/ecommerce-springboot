@@ -46,7 +46,7 @@ public class OrderStatusHistory {
     @JoinColumn(name = "changed_by")
     private User changedBy;
 
-    @Column(length = 255)
+    @Column(length = 1000)
     private String note;
 
     @CreationTimestamp

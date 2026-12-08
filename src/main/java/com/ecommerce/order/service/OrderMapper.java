@@ -24,7 +24,7 @@ public final class OrderMapper {
         OrderAddressResponse address = new OrderAddressResponse(a.getRecipientName(), a.getRecipientPhone(),
                 String.join(", ", a.getStreetAddress(), a.getWard(), a.getProvince()));
         List<OrderItemResponse> items = sortedItems(order).stream()
-                .map(i -> new OrderItemResponse(i.getModel().getId(), i.getItemName(), i.getSku(), i.getColor(),
+                .map(i -> new OrderItemResponse(i.getId(), i.getModel().getId(), i.getItemName(), i.getSku(), i.getColor(),
                         i.getSize(), i.getImageUrl(), i.getUnitPrice(), i.getQuantity(), i.getLineTotal()))
                 .toList();
         List<OrderHistoryResponse> historyResponses = history.stream()

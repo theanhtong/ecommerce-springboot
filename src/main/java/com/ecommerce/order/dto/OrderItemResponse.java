@@ -1,6 +1,7 @@
 package com.ecommerce.order.dto;
 
 public record OrderItemResponse(
+        Long id,
         Long modelId,
         String itemName,
         String sku,

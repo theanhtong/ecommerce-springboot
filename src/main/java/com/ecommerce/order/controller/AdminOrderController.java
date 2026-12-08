@@ -4,6 +4,8 @@ import com.ecommerce.common.response.ApiResponse;
 import com.ecommerce.common.response.PageResponse;
 import com.ecommerce.order.dto.admin.AdminOrderResponse;
 import com.ecommerce.order.dto.admin.AdminOrderSummaryResponse;
+import com.ecommerce.order.dto.admin.UpdateOrderAddressRequest;
+import com.ecommerce.order.dto.admin.UpdateOrderItemsRequest;
 import com.ecommerce.order.dto.admin.UpdateOrderStatusRequest;
 import com.ecommerce.order.dto.admin.UpdatePaymentStatusRequest;
 import com.ecommerce.order.entity.OrderStatus;
@@ -19,6 +21,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -62,5 +65,19 @@ public class AdminOrderController {
                                                          @Valid @RequestBody UpdatePaymentStatusRequest request) {
         return ApiResponse.ok(adminOrderService.updatePaymentStatus(code, request.status(), request.note(),
                 Long.valueOf(jwt.getSubject())), "Payment status updated");
+    }
+
+    @PutMapping("/{code}/address")
+    public ApiResponse<AdminOrderResponse> updateAddress(@AuthenticationPrincipal Jwt jwt, @PathVariable String code,
+                                                         @Valid @RequestBody UpdateOrderAddressRequest request) {
+        return ApiResponse.ok(adminOrderService.updateAddress(code, request, Long.valueOf(jwt.getSubject())),
+                "Order address updated");
+    }
+
+    @PatchMapping("/{code}/items")
+    public ApiResponse<AdminOrderResponse> updateItems(@AuthenticationPrincipal Jwt jwt, @PathVariable String code,
+                                                       @Valid @RequestBody UpdateOrderItemsRequest request) {
+        return ApiResponse.ok(adminOrderService.updateItems(code, request, Long.valueOf(jwt.getSubject())),
+                "Order items updated");
     }
 }

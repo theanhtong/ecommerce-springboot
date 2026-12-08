@@ -4,6 +4,7 @@ import com.ecommerce.catalog.entity.ItemModel;
 import com.ecommerce.common.exception.BusinessException;
 import com.ecommerce.inventory.entity.StockMovementReason;
 import com.ecommerce.inventory.service.InventoryService;
+import com.ecommerce.notification.service.OrderNotifier;
 import com.ecommerce.order.entity.Order;
 import com.ecommerce.order.entity.OrderItem;
 import com.ecommerce.order.entity.OrderStatus;
@@ -30,10 +31,12 @@ public class OrderLifecycleService {
     private final OrderStatusHistoryRepository historyRepository;
     private final UserRepository userRepository;
     private final InventoryService inventoryService;
+    private final OrderNotifier orderNotifier;
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordPlaced(Order order, Long customerId) {
         record(order, null, OrderStatus.PENDING, customerId, "Order placed");
+        orderNotifier.orderPlaced(order);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -58,6 +61,7 @@ public class OrderLifecycleService {
         }
         orderRepository.flush();
         record(order, current, target, actorId, note);
+        orderNotifier.statusChanged(order, target, note);
 
         StockMovementReason restockReason = switch (target) {
             case CANCELLED -> StockMovementReason.ORDER_CANCELLED;
@@ -88,6 +92,11 @@ public class OrderLifecycleService {
         orderRepository.flush();
         record(order, order.getStatus(), order.getStatus(), actorId,
                 note == null ? "Payment refunded" : "Payment refunded: " + note);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordEdit(Order order, Long actorId, String note) {
+        record(order, order.getStatus(), order.getStatus(), actorId, note);
     }
 
     private void record(Order order, OrderStatus from, OrderStatus to, Long actorId, String note) {

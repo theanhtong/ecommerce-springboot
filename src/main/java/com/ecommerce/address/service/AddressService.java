@@ -117,7 +117,7 @@ public class AddressService {
         address.setStreetAddress(request.streetAddress().trim());
     }
 
-    private static String normalizePhone(String phone) {
+    public static String normalizePhone(String phone) {
         String value = phone.trim();
         return value.startsWith("+84") ? "0" + value.substring(3) : value;
     }
