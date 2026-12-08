@@ -18,10 +18,14 @@ public class JsonErrorWriter {
     private final JsonMapper jsonMapper;
 
     public void write(HttpServletResponse response, ErrorCode code) throws IOException {
+        write(response, code, code.getDefaultMessage());
+    }
+
+    public void write(HttpServletResponse response, ErrorCode code, String message) throws IOException {
         response.setStatus(code.getStatus().value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.getWriter().write(jsonMapper.writeValueAsString(
-                ApiResponse.error(code.name(), code.getDefaultMessage())));
+                ApiResponse.error(code.name(), message)));
     }
 }

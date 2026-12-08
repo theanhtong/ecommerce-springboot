@@ -4,6 +4,12 @@ import com.ecommerce.auth.security.RestAccessDeniedHandler;
 import com.ecommerce.auth.security.RestAuthenticationEntryPoint;
 import com.ecommerce.common.config.CorsProperties;
 import jakarta.servlet.http.HttpServletRequest;
+import com.ecommerce.common.ratelimit.RateLimitFilter;
+import com.ecommerce.common.ratelimit.RateLimitProperties;
+import com.ecommerce.common.ratelimit.RateLimitRules;
+import com.ecommerce.common.ratelimit.RateLimiter;
+import org.springframework.web.filter.CorsFilter;
+import com.ecommerce.auth.security.JsonErrorWriter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -52,12 +58,17 @@ public class SecurityConfig {
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
     private final CorsProperties corsProperties;
+    private final RateLimiter rateLimiter;
+    private final RateLimitProperties rateLimitProperties;
+    private final JsonErrorWriter jsonErrorWriter;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .addFilterAfter(new RateLimitFilter(rateLimiter, rateLimitProperties, jsonErrorWriter,
+                        RateLimitRules.DEFAULT), CorsFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS).permitAll()

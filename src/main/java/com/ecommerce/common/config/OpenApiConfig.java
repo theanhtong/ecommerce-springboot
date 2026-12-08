@@ -59,7 +59,8 @@ public class OpenApiConfig {
             **Response envelope**
             Every response is `{ "success", "message", "data" }`. Errors are
             `{ "success": false, "message", "code", "errors": [{ "field", "message" }] }` with codes
-            `BAD_REQUEST`, `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT` and `INTERNAL_ERROR`.
+            `BAD_REQUEST`, `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`,
+            `TOO_MANY_REQUESTS` (with a `Retry-After` header) and `INTERNAL_ERROR`.
 
             **Money** is in VND as whole numbers. **Times** are ISO-8601 in UTC.
             """;
