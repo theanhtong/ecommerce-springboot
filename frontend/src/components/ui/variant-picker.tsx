@@ -65,7 +65,7 @@ export function VariantPicker({
                 className={cn(
                   "relative size-8 shrink-0 cursor-pointer overflow-hidden rounded-full ring-offset-2 ring-offset-surface",
                   "shadow-[inset_0_0_0_1px_rgba(128,128,128,0.45)] focus-visible:outline-none",
-                  selected ? "ring-2 ring-ink" : "focus-visible:ring-2 focus-visible:ring-line-strong",
+                  selected ? "ring-2 ring-primary" : "focus-visible:ring-2 focus-visible:ring-line-strong",
                   soldOut && "cursor-not-allowed opacity-30 grayscale",
                 )}
                 style={{ background: c.hex }}
@@ -101,7 +101,7 @@ export function VariantPicker({
                 className={cn(
                   "h-10 w-[52px] cursor-pointer whitespace-nowrap rounded-sm border text-body-sm font-semibold",
                   selected
-                    ? "border-ink bg-ink text-on-ink"
+                    ? "border-primary bg-primary text-on-primary"
                     : "border-line-strong bg-surface text-ink hover:enabled:border-ink",
                   soldOut && "cursor-not-allowed opacity-30",
                 )}

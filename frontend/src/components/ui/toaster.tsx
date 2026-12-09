@@ -34,7 +34,7 @@ export function Toaster(props: ToasterProps) {
           title: "text-[15px]! font-semibold! leading-[22px]!",
           description: "text-body-sm! text-ink-muted!",
           icon: "mt-0.5!",
-          actionButton: "bg-ink! text-on-ink! rounded-sm! font-semibold! cursor-pointer!",
+          actionButton: "bg-primary! text-on-primary! rounded-sm! font-semibold! cursor-pointer!",
           cancelButton: "bg-surface-muted! text-ink! rounded-sm! cursor-pointer!",
           closeButton: "border-line! bg-surface! text-ink-muted! cursor-pointer!",
         },

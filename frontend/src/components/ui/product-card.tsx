@@ -3,6 +3,7 @@ import { Shirt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge, type Tone } from "./badge";
 import { Price } from "./price";
+import { SafeImage } from "./safe-image";
 
 export interface ProductCardProps {
   name: string;
@@ -33,12 +34,11 @@ export function ProductCard({
     <>
       <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-surface-muted">
         {image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <SafeImage
             src={image}
             alt={name}
-            loading="lazy"
             className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            fallback={<Shirt aria-hidden strokeWidth={1} className="size-1/2 text-line-strong" />}
           />
         ) : (
           <Shirt aria-hidden strokeWidth={1} className="size-1/2 text-line-strong" />

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Shirt } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SafeImage } from "./safe-image";
 
 export interface GalleryImage {
   src?: string;
@@ -18,11 +19,7 @@ export interface ProductGalleryProps {
 }
 
 function Frame({ image, iconClass }: { image: GalleryImage; iconClass: string }) {
-  if (image.src) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={image.src} alt={image.alt} className="size-full object-cover" />;
-  }
-  return (
+  const placeholder = (
     <Shirt
       aria-label={image.alt}
       strokeWidth={1}
@@ -30,6 +27,8 @@ function Frame({ image, iconClass }: { image: GalleryImage; iconClass: string })
       style={image.tint ? { fill: image.tint } : undefined}
     />
   );
+  if (!image.src) return placeholder;
+  return <SafeImage src={image.src} alt={image.alt} loading="eager" className="size-full object-cover" fallback={placeholder} />;
 }
 
 export function ProductGallery({ images, index: controlled, onIndexChange, className }: ProductGalleryProps) {
@@ -76,7 +75,7 @@ export function ProductGallery({ images, index: controlled, onIndexChange, class
               onClick={() => setIndex(i)}
               className={cn(
                 "flex aspect-square cursor-pointer items-center justify-center overflow-hidden border bg-surface-muted",
-                i === active ? "border-ink" : "border-transparent hover:border-line-strong",
+                i === active ? "border-primary" : "border-transparent hover:border-line-strong",
               )}
             >
               <Frame image={image} iconClass="size-3/5" />
