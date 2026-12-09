@@ -15,6 +15,7 @@ public record OrderResponse(
         long subtotal,
         long shippingFee,
         long total,
+        long paidAmount,
         String note,
         String cancelReason,
         boolean cancellable,

@@ -74,6 +74,10 @@ class OrderFlowTest extends IntegrationTest {
     void ordersRequireTheRightRole() throws Exception {
         mvc.perform(get("/api/orders")).andExpect(status().isUnauthorized());
         mvc.perform(as(adminToken, get("/api/orders"))).andExpect(status().isForbidden());
+        mvc.perform(as(adminToken, post("/api/orders")).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(as(adminToken, post("/api/orders/preview")).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
         mvc.perform(as(customerToken, get("/api/admin/orders"))).andExpect(status().isForbidden());
     }
 

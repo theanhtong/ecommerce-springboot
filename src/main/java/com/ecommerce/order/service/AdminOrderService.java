@@ -255,7 +255,8 @@ public class AdminOrderService {
         User customer = order.getUser();
         List<String> next = OrderStatusFlow.next(order.getStatus()).stream().map(Enum::name).sorted().toList();
         return new AdminOrderResponse(
-                OrderMapper.toResponse(order, historyRepository.findByOrderIdOrderByCreatedAtAscIdAsc(order.getId())),
+                OrderMapper.toResponse(order, historyRepository.findByOrderIdOrderByCreatedAtAscIdAsc(order.getId()),
+                        paymentRepository.sumByOrderAndResult(order.getId(), PaymentResult.APPLIED)),
                 customer.getId(), customer.getEmail(), customer.getFullName(), next);
     }
 

@@ -13,6 +13,8 @@ import com.ecommerce.order.entity.PaymentMethod;
 import com.ecommerce.order.entity.PaymentStatus;
 import com.ecommerce.order.repository.OrderRepository;
 import com.ecommerce.order.repository.OrderStatusHistoryRepository;
+import com.ecommerce.payment.entity.PaymentResult;
+import com.ecommerce.payment.repository.PaymentRepository;
 import com.ecommerce.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,7 @@ public class OrderLifecycleService {
     private final UserRepository userRepository;
     private final InventoryService inventoryService;
     private final OrderNotifier orderNotifier;
+    private final PaymentRepository paymentRepository;
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordPlaced(Order order, Long customerId) {
@@ -62,6 +65,13 @@ public class OrderLifecycleService {
         orderRepository.flush();
         record(order, current, target, actorId, note);
         orderNotifier.statusChanged(order, target, note);
+        if (target == OrderStatus.CANCELLED && order.getPaymentStatus() != PaymentStatus.PAID) {
+            long partial = paymentRepository.sumByOrderAndResult(order.getId(), PaymentResult.APPLIED);
+            if (partial > 0) {
+                record(order, target, target, null,
+                        "Partial payment of " + OrderNotifier.money(partial) + " was received, refund required");
+            }
+        }
 
         StockMovementReason restockReason = switch (target) {
             case CANCELLED -> StockMovementReason.ORDER_CANCELLED;
@@ -84,7 +94,9 @@ public class OrderLifecycleService {
         if (order.getStatus() != OrderStatus.RETURNED && order.getStatus() != OrderStatus.CANCELLED) {
             throw new BusinessException("Only returned or cancelled orders can be refunded");
         }
-        if (order.getPaymentStatus() != PaymentStatus.PAID) {
+        boolean partiallyPaid = order.getPaymentStatus() != PaymentStatus.REFUNDED
+                && paymentRepository.sumByOrderAndResult(order.getId(), PaymentResult.APPLIED) > 0;
+        if (order.getPaymentStatus() != PaymentStatus.PAID && !partiallyPaid) {
             throw new BusinessException("Only paid orders can be refunded, current payment status is "
                     + order.getPaymentStatus());
         }

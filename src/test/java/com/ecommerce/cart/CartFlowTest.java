@@ -65,6 +65,9 @@ class CartFlowTest extends IntegrationTest {
     void cartRequiresCustomerLogin() throws Exception {
         mvc.perform(get("/api/cart")).andExpect(status().isUnauthorized());
         mvc.perform(as(adminToken, get("/api/cart"))).andExpect(status().isForbidden());
+        mvc.perform(as(adminToken, post("/api/cart/items")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"modelId\":" + blackM + ",\"quantity\":1}"))
+                .andExpect(status().isForbidden());
         mvc.perform(as(customerToken, get("/api/cart")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items", hasSize(0)))

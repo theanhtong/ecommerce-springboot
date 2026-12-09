@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -167,8 +168,8 @@ class PaymentFlowTest extends IntegrationTest {
                 .andExpect(jsonPath("$.data.paidAmount").value(100000))
                 .andExpect(jsonPath("$.data.remainingAmount").value(130000))
                 .andExpect(jsonPath("$.data.qrImageUrl").value(containsString("amount=130000")))
-                .andExpect(jsonPath("$.data.expiresAt").value(nullValue()));
-        assertThat(expiryJob.expireOverdue(Instant.now().plus(Duration.ofHours(2)))).isZero();
+                .andExpect(jsonPath("$.data.expiresAt").value(notNullValue()));
+        assertThat(expiryJob.expireOverdue(Instant.now())).isZero();
         mvc.perform(as(adminToken, patch("/api/admin/orders/{code}/items", code)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"items\":[{\"orderItemId\":%d,\"quantity\":2}]}".formatted(orderItemId(code))))
                 .andExpect(status().isConflict())
@@ -180,6 +181,45 @@ class PaymentFlowTest extends IntegrationTest {
                 .andExpect(jsonPath("$.data.paidAmount").value(250000));
         mvc.perform(as(adminToken, get("/api/admin/payments")).param("q", code))
                 .andExpect(jsonPath("$.data.content[0].note").value("Overpaid by 20.000 VND, refund the difference"));
+    }
+
+    @Test
+    void partiallyPaidOrdersNeedTheShopToCancelAndRefund() throws Exception {
+        String code = placeBankTransfer(1);
+        webhook(payload(TXN.incrementAndGet(), code, 100000, "in", "0123456789"));
+        mvc.perform(as(customerToken, get("/api/orders/{code}", code)))
+                .andExpect(jsonPath("$.data.paidAmount").value(100000))
+                .andExpect(jsonPath("$.data.cancellable").value(false));
+        mvc.perform(as(customerToken, post("/api/orders/{code}/cancel", code)).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Order has received a partial payment, please contact the shop to cancel"));
+
+        mvc.perform(as(adminToken, patch("/api/admin/orders/{code}/status", code)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"CANCELLED\",\"note\":\"Customer asked to cancel\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.order.paymentStatus").value("UNPAID"))
+                .andExpect(jsonPath("$.data.order.paidAmount").value(100000))
+                .andExpect(jsonPath("$.data.order.history[-1].note").value("Partial payment of 100.000 VND was received, refund required"));
+        mvc.perform(as(adminToken, patch("/api/admin/orders/{code}/payment", code)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"REFUNDED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.order.paymentStatus").value("REFUNDED"));
+    }
+
+    @Test
+    void partiallyPaidOrdersExpireAndNeedRefund() throws Exception {
+        String code = placeBankTransfer(1);
+        webhook(payload(TXN.incrementAndGet(), code, 100000, "in", "0123456789"));
+        assertThat(expiryJob.expireOverdue(Instant.now().plus(Duration.ofMinutes(31)))).isPositive();
+        mvc.perform(as(customerToken, get("/api/orders/{code}", code)))
+                .andExpect(jsonPath("$.data.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.data.paymentStatus").value("FAILED"))
+                .andExpect(jsonPath("$.data.paidAmount").value(100000))
+                .andExpect(jsonPath("$.data.history[-1].note").value("Partial payment of 100.000 VND was received, refund required"));
+        mvc.perform(as(adminToken, patch("/api/admin/orders/{code}/payment", code)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"REFUNDED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.order.paymentStatus").value("REFUNDED"));
     }
 
     @Test

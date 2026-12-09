@@ -9,6 +9,8 @@ import com.ecommerce.order.entity.Order;
 import com.ecommerce.order.entity.OrderStatus;
 import com.ecommerce.order.repository.OrderRepository;
 import com.ecommerce.order.repository.OrderStatusHistoryRepository;
+import com.ecommerce.payment.entity.PaymentResult;
+import com.ecommerce.payment.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -25,6 +27,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository historyRepository;
     private final OrderLifecycleService lifecycleService;
+    private final PaymentRepository paymentRepository;
 
     @Transactional(readOnly = true)
     public PageResponse<OrderSummaryResponse> list(Long userId, OrderStatus status, int page, int size) {
@@ -49,13 +52,17 @@ public class OrderService {
         if (order.getPaymentStatus() == com.ecommerce.order.entity.PaymentStatus.PAID) {
             throw new BusinessException("Order has been paid, please contact the shop to cancel");
         }
+        if (paymentRepository.sumByOrderAndResult(order.getId(), PaymentResult.APPLIED) > 0) {
+            throw new BusinessException("Order has received a partial payment, please contact the shop to cancel");
+        }
         String note = reason == null || reason.isBlank() ? "Cancelled by customer" : reason.trim();
         lifecycleService.changeStatus(order, OrderStatus.CANCELLED, userId, note);
         return toResponse(find(userId, code));
     }
 
     OrderResponse toResponse(Order order) {
-        return OrderMapper.toResponse(order, historyRepository.findByOrderIdOrderByCreatedAtAscIdAsc(order.getId()));
+        return OrderMapper.toResponse(order, historyRepository.findByOrderIdOrderByCreatedAtAscIdAsc(order.getId()),
+                paymentRepository.sumByOrderAndResult(order.getId(), PaymentResult.APPLIED));
     }
 
     private Order find(Long userId, String code) {

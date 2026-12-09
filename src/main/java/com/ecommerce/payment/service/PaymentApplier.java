@@ -6,6 +6,7 @@ import com.ecommerce.order.entity.OrderStatus;
 import com.ecommerce.order.entity.PaymentStatus;
 import com.ecommerce.order.repository.OrderRepository;
 import com.ecommerce.order.service.OrderLifecycleService;
+import com.ecommerce.payment.config.PaymentProperties;
 import com.ecommerce.payment.entity.Payment;
 import com.ecommerce.payment.entity.PaymentResult;
 import com.ecommerce.payment.repository.PaymentRepository;
@@ -24,6 +25,7 @@ public class PaymentApplier {
     private final OrderRepository orderRepository;
     private final OrderLifecycleService lifecycleService;
     private final OrderNotifier orderNotifier;
+    private final PaymentProperties properties;
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void apply(Payment payment, Order order, Long actorId) {
@@ -67,6 +69,7 @@ public class PaymentApplier {
             }
         } else {
             payment.setNote("Partial payment, " + OrderNotifier.money(remaining) + " remaining");
+            order.setPaymentExpiresAt(Instant.now().plus(properties.expireAfter()));
         }
         paymentRepository.flush();
         orderRepository.flush();

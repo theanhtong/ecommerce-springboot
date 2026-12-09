@@ -20,7 +20,7 @@ public final class OrderMapper {
     private OrderMapper() {
     }
 
-    public static OrderResponse toResponse(Order order, List<OrderStatusHistory> history) {
+    public static OrderResponse toResponse(Order order, List<OrderStatusHistory> history, long paidAmount) {
         Address a = order.getAddress();
         OrderAddressResponse address = new OrderAddressResponse(a.getRecipientName(), a.getRecipientPhone(),
                 String.join(", ", a.getStreetAddress(), a.getWard(), a.getProvince()));
@@ -34,9 +34,9 @@ public final class OrderMapper {
                         h.getNote(), h.getCreatedAt()))
                 .toList();
         return new OrderResponse(order.getCode(), order.getStatus(), order.getPaymentMethod(),
-                order.getPaymentStatus(), order.getSubtotal(), order.getShippingFee(), order.getTotal(),
+                order.getPaymentStatus(), order.getSubtotal(), order.getShippingFee(), order.getTotal(), paidAmount,
                 order.getNote(), order.getCancelReason(), OrderStatusFlow.customerCanCancel(order.getStatus())
-                        && order.getPaymentStatus() != PaymentStatus.PAID,
+                        && order.getPaymentStatus() != PaymentStatus.PAID && paidAmount == 0,
                 address, items, historyResponses, order.getPaidAt(), order.getCreatedAt(), order.getUpdatedAt());
     }
 
