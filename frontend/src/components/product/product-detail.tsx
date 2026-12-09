@@ -26,7 +26,7 @@ export function ProductDetail({ item, genderLabel }: { item: ItemDetail; genderL
 
   const images = useMemo(() => {
     const ofColor = item.models.find((m) => m.color === value.color && m.images.length > 0)?.images ?? [];
-    const src = ofColor.length > 0 ? ofColor : item.thumbnailUrl ? [item.thumbnailUrl] : [];
+    const src = value.color ? ofColor : item.thumbnailUrl ? [item.thumbnailUrl] : [];
     return src.length > 0
       ? src.map((url, i) => ({
           src: url,

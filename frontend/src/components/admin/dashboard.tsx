@@ -184,7 +184,8 @@ function StatusDonut({ counts }: { counts: Partial<Record<OrderStatus, number>> 
   const total = rows.reduce((sum, r) => sum + r.count, 0);
   const size = 168;
   const stroke = 22;
-  const r = (size - stroke) / 2;
+  const grow = 4;
+  const r = (size - stroke - grow) / 2;
   const c = 2 * Math.PI * r;
   const visible = rows.filter((x) => x.count > 0);
   const gap = visible.length > 1 ? 2 : 0;
@@ -199,7 +200,7 @@ function StatusDonut({ counts }: { counts: Partial<Record<OrderStatus, number>> 
   return (
     <div className="flex flex-col items-center gap-5">
       <div className="relative" style={{ width: size, height: size }} onMouseLeave={() => setActive(null)}>
-        <svg viewBox={`0 0 ${size} ${size}`} className="-rotate-90" role="img" aria-label={`${total} đơn theo trạng thái`}>
+        <svg viewBox={`0 0 ${size} ${size}`} className="-rotate-90 overflow-visible" role="img" aria-label={`${total} đơn theo trạng thái`}>
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-muted)" strokeWidth={stroke} />
           {arcs.map((a) => (
             <circle
@@ -209,7 +210,7 @@ function StatusDonut({ counts }: { counts: Partial<Record<OrderStatus, number>> 
               r={r}
               fill="none"
               stroke={a.color}
-              strokeWidth={active === a.status ? stroke + 4 : stroke}
+              strokeWidth={active === a.status ? stroke + grow : stroke}
               strokeDasharray={`${a.dash} ${c - a.dash}`}
               strokeDashoffset={-a.offset}
               className={cn("cursor-pointer transition-[opacity,stroke-width]", active && active !== a.status && "opacity-30")}
