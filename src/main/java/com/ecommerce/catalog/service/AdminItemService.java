@@ -188,7 +188,12 @@ public class AdminItemService {
     }
 
     private ItemModel createModel(Item item, ModelRequest request, int defaultSortOrder) {
-        String color = request.color().trim();
+        String requestedColor = request.color().trim();
+        String color = item.getModels().stream()
+                .map(ItemModel::getColor)
+                .filter(c -> c.equalsIgnoreCase(requestedColor))
+                .findFirst()
+                .orElse(requestedColor);
         String size = request.size().trim().toUpperCase(Locale.ROOT);
         String sku = SkuGenerator.generate(item.getId(), color, size);
         for (ItemModel existing : item.getModels()) {

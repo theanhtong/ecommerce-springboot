@@ -163,6 +163,49 @@ class CatalogFlowTest extends IntegrationTest {
     }
 
     @Test
+    void colorHexIsSavedReusedAndExposed() throws Exception {
+        String body = createItem(itemJson("Áo Polo", "ACTIVE", """
+                {"color":"Đỏ","size":"M","price":200000,"quantity":3,"colorHex":"#B4532A","images":["/r.jpg"]},
+                {"color":"Trắng","size":"M","price":200000,"quantity":3,"images":["/w.jpg"]}
+                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.models[0].colorHex").value("#b4532a"))
+                .andExpect(jsonPath("$.data.models[1].colorHex").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(body, "$.data.id");
+        String slug = JsonPath.read(body, "$.data.slug");
+
+        String added = mvc.perform(admin(post("/api/admin/items/{id}/models", id))
+                        .contentType(MediaType.APPLICATION_JSON).content(model("đỏ", "L", 210000, 1)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.models[2].color").value("Đỏ"))
+                .andExpect(jsonPath("$.data.models[2].colorHex").value("#b4532a"))
+                .andReturn().getResponse().getContentAsString();
+        Integer redL = JsonPath.read(added, "$.data.models[2].id");
+
+        mvc.perform(admin(post("/api/admin/items/{id}/models", id)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"color\":\"Xanh\",\"size\":\"M\",\"price\":1,\"quantity\":0,\"colorHex\":\"blue\",\"images\":[\"/b.jpg\"]}"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(admin(put("/api/admin/items/{id}/models/{m}", id, redL)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"price\":210000,\"sortOrder\":2,\"status\":\"ACTIVE\",\"colorHex\":\"#112233\",\"images\":[\"/r.jpg\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.models[2].colorHex").value("#112233"));
+        mvc.perform(admin(put("/api/admin/items/{id}/models/{m}", id, redL)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"price\":220000,\"sortOrder\":2,\"status\":\"ACTIVE\",\"images\":[\"/r.jpg\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.models[2].colorHex").value("#112233"));
+
+        mvc.perform(get("/api/items/{slug}", slug))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.colorHexes['Trắng']").doesNotExist())
+                .andExpect(jsonPath("$.data.models[?(@.size == 'M' && @.color == 'Đỏ')].colorHex", contains("#b4532a")));
+        mvc.perform(get("/api/items").param("category", categorySlug))
+                .andExpect(jsonPath("$.data.content[0].colorHexes['Trắng']").doesNotExist())
+                .andExpect(jsonPath("$.data.content[0].colorHexes.length()").value(1));
+    }
+
+    @Test
     void updateKeepsSlugUnlessOverridden() throws Exception {
         String body = createItem(itemJson("Áo Polo", "INACTIVE", model("Đen", "M", 1, 1)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
