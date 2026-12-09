@@ -1,5 +1,6 @@
 package com.ecommerce.catalog.service;
 
+import com.ecommerce.cart.repository.CartItemRepository;
 import com.ecommerce.catalog.dto.admin.AdminItemResponse;
 import com.ecommerce.catalog.dto.admin.AdminItemSummaryResponse;
 import com.ecommerce.catalog.dto.admin.CreateItemRequest;
@@ -49,6 +50,7 @@ public class AdminItemService {
     private final ItemModelRepository itemModelRepository;
     private final CategoryRepository categoryRepository;
     private final OrderItemRepository orderItemRepository;
+    private final CartItemRepository cartItemRepository;
     private final InventoryService inventoryService;
 
     @Transactional
@@ -170,6 +172,9 @@ public class AdminItemService {
         }
         if (orderItemRepository.existsByModelId(modelId)) {
             throw new BusinessException("Model has been ordered and cannot be deleted, deactivate it instead");
+        }
+        if (cartItemRepository.existsByModelId(modelId)) {
+            throw new BusinessException("Model is in customers' carts and cannot be deleted, deactivate it instead");
         }
         inventoryService.deleteForModel(modelId);
         item.removeModel(model);

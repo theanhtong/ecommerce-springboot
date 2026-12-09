@@ -22,6 +22,9 @@ public record CheckoutRequest(
         PaymentMethod paymentMethod,
 
         @Size(max = 500, message = "Note must be at most 500 characters")
-        String note
+        String note,
+
+        @Min(value = 0, message = "Expected total must not be negative")
+        Long expectedTotal
 ) {
 }

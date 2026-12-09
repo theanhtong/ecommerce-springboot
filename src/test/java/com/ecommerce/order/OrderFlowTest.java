@@ -154,6 +154,20 @@ class OrderFlowTest extends IntegrationTest {
     }
 
     @Test
+    void placingFailsWhenTheTotalChangedSinceThePreview() throws Exception {
+        long expected = 2 * 155000 + 30000;
+        place("{\"modelId\":%d,\"quantity\":2,\"addressId\":%d,\"paymentMethod\":\"COD\",\"expectedTotal\":%d}"
+                .formatted(blackM, addressId, expected - 10000))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Prices have changed, please review your order before placing it"));
+        assertThat(stock()).containsExactly(5, 3, 0);
+        place("{\"modelId\":%d,\"quantity\":2,\"addressId\":%d,\"paymentMethod\":\"COD\",\"expectedTotal\":%d}"
+                .formatted(blackM, addressId, expected))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.total").value(expected));
+    }
+
+    @Test
     void invalidRequestsAreRejected() throws Exception {
         Long s = addToCart(blueS, 1);
         place("{\"cartItemIds\":[%d],\"paymentMethod\":\"COD\"}".formatted(s))

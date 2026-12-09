@@ -78,6 +78,9 @@ public class CheckoutService {
             throw new BusinessException(l.itemName() + " (" + l.color() + " / " + l.size() + "): " + l.problem());
         });
         CheckoutPreviewResponse totals = summarize(evaluated);
+        if (request.expectedTotal() != null && request.expectedTotal() != totals.total()) {
+            throw new BusinessException("Prices have changed, please review your order before placing it");
+        }
 
         Order order = new Order();
         order.setCode(codeGenerator.next());

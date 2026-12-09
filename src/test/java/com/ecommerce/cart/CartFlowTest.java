@@ -62,6 +62,20 @@ class CartFlowTest extends IntegrationTest {
     }
 
     @Test
+    void modelsInCartsCannotBeDeletedOnlyDeactivated() throws Exception {
+        add(blackM, 1).andExpect(status().isOk());
+        mvc.perform(as(adminToken, delete("/api/admin/items/{id}/models/{m}", itemId, blackM)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Model is in customers' carts and cannot be deleted, deactivate it instead"));
+        mvc.perform(as(adminToken, put("/api/admin/items/{id}/models/{m}", itemId, blackM)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"price\":155000,\"sortOrder\":2,\"status\":\"INACTIVE\",\"images\":[\"/dm.jpg\"]}"))
+                .andExpect(status().isOk());
+        mvc.perform(as(customerToken, get("/api/cart")))
+                .andExpect(jsonPath("$.data.items", hasSize(1)))
+                .andExpect(jsonPath("$.data.items[0].purchasable").value(false));
+    }
+
+    @Test
     void cartRequiresCustomerLogin() throws Exception {
         mvc.perform(get("/api/cart")).andExpect(status().isUnauthorized());
         mvc.perform(as(adminToken, get("/api/cart"))).andExpect(status().isForbidden());

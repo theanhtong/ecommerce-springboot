@@ -26,6 +26,8 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
 
     long countByUserId(Long userId);
 
+    boolean existsByModelId(Long modelId);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM CartItem c WHERE c.user.id = :userId AND c.id IN :ids")
     int deleteByUserIdAndIdIn(@Param("userId") Long userId, @Param("ids") Collection<Long> ids);

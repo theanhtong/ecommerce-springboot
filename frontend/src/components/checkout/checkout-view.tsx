@@ -10,6 +10,7 @@ import { card, PageState, Spinner } from "@/components/order/order-parts";
 import { useAddresses } from "@/hooks/use-account";
 import { cartKey, useCart } from "@/hooks/use-cart";
 import { api } from "@/lib/api/client";
+import { isApiError } from "@/lib/api/errors";
 import { errorMessage } from "@/lib/api/messages";
 import type { CheckoutPreview, Order, PaymentMethod } from "@/lib/api/types";
 import { cn, formatVnd } from "@/lib/utils";
@@ -23,6 +24,7 @@ export function CheckoutView() {
   const [method, setMethod] = useState<PaymentMethod>("BANK_QR");
   const [note, setNote] = useState("");
   const [placed, setPlaced] = useState(false);
+  const [oldTotal, setOldTotal] = useState<number | null>(null);
 
   const cartItemIds = useMemo(() => (cart?.items ?? []).filter((l) => l.purchasable).map((l) => l.id), [cart]);
   const preview = useQuery({
@@ -39,7 +41,7 @@ export function CheckoutView() {
     mutationFn: () =>
       api<Order>("/orders", {
         method: "POST",
-        body: { cartItemIds, addressId, paymentMethod: method, note: note.trim() || undefined },
+        body: { cartItemIds, addressId, paymentMethod: method, note: note.trim() || undefined, expectedTotal: preview.data?.total },
       }),
     onSuccess: (order) => {
       setPlaced(true);
@@ -48,8 +50,14 @@ export function CheckoutView() {
       router.replace(order.paymentMethod === "BANK_QR" ? `/orders/${order.code}/payment` : `/orders/${order.code}`);
     },
     onError: (err) => {
-      toast.error("Không đặt được hàng", { description: errorMessage(err) });
+      if (isApiError(err) && err.message.startsWith("Prices have changed")) {
+        setOldTotal(preview.data?.total ?? null);
+        toast.warning("Giá vừa thay đổi", { description: "Vui lòng xem lại tổng tiền rồi bấm đặt hàng lần nữa." });
+      } else {
+        toast.error("Không đặt được hàng", { description: errorMessage(err) });
+      }
       void qc.invalidateQueries({ queryKey: cartKey });
+      void qc.invalidateQueries({ queryKey: ["checkout-preview"] });
     },
   });
 
@@ -187,6 +195,11 @@ export function CheckoutView() {
                 </dd>
               </div>
             </dl>
+            {oldTotal !== null && oldTotal !== preview.data.total && (
+              <p className="text-body-sm text-warning">
+                Tổng tiền vừa đổi từ {formatVnd(oldTotal)} thành {formatVnd(preview.data.total)} do shop cập nhật giá. Vui lòng kiểm tra lại trước khi đặt.
+              </p>
+            )}
             {blocked.length > 0 && (
               <p className="text-body-sm text-ink-muted">
                 Có món vừa hết hàng.{" "}
