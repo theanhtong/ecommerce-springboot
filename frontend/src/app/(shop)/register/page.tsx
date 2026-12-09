@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthShell } from "@/components/template/auth-shell";
-import { DemoForm } from "@/components/template/demo-form";
-import { Button, Input } from "@/components/ui";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { RegisterForm } from "@/components/auth/register-form";
 
 export const metadata: Metadata = { title: "Đăng ký" };
 
@@ -20,16 +19,7 @@ export default function RegisterPage() {
         </>
       }
     >
-      <DemoForm className="gap-1">
-        <Input label="Họ và tên" autoComplete="name" placeholder="Nguyễn Văn A" />
-        <Input label="Email" type="email" autoComplete="email" placeholder="ban@example.com" />
-        <Input label="Số điện thoại" type="tel" autoComplete="tel" placeholder="0912345678" hint="Không bắt buộc" />
-        <Input label="Mật khẩu" type="password" autoComplete="new-password" hint="Ít nhất 8 ký tự, có chữ và số" />
-        <Input label="Nhập lại mật khẩu" type="password" autoComplete="new-password" />
-        <Button type="submit" block className="mt-2">
-          Đăng ký
-        </Button>
-      </DemoForm>
+      <RegisterForm />
     </AuthShell>
   );
 }

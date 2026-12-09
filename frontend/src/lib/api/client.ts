@@ -7,12 +7,18 @@ import type { ApiEnvelope, AuthSession } from "./types";
 type SessionListener = (session: AuthSession | null) => void;
 
 let accessToken: string | null = null;
+let currentSession: AuthSession | null = null;
 let refreshing: Promise<AuthSession | null> | null = null;
 const listeners = new Set<SessionListener>();
 
 export function setSession(session: AuthSession | null) {
+  currentSession = session;
   accessToken = session?.accessToken ?? null;
   listeners.forEach((listener) => listener(session));
+}
+
+export function updateSessionUser(user: AuthSession["user"]) {
+  if (currentSession) setSession({ ...currentSession, user });
 }
 
 export function onSessionChange(listener: SessionListener) {
@@ -58,12 +64,13 @@ function buildUrl(path: string, query?: ApiOptions["query"]) {
 
 async function send(path: string, options: ApiOptions): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = options.body instanceof FormData;
+  if (options.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   return fetch(buildUrl(path, options.query), {
     method: options.method ?? "GET",
     headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
     credentials: "same-origin",
     signal: options.signal,
   });

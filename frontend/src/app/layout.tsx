@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { Toaster } from "@/components/ui/toaster";
-import { PageSwitcher } from "@/components/template/page-switcher";
-import { ScrollToTop } from "@/components/template/scroll-to-top";
+import { ConfirmHost } from "@/components/ui/confirm";
+import { ScrollToTop } from "@/components/layout/scroll-to-top";
 import { AppProviders } from "@/providers/app-providers";
 import "./globals.css";
 
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <AppProviders>{children}</AppProviders>
         <Toaster />
-        <PageSwitcher />
+        <ConfirmHost />
         <ScrollToTop />
       </body>
     </html>

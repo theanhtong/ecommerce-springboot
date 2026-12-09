@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button, Price, ProductGallery, QuantityStepper, VariantPicker, toast, type VariantValue } from "@/components/ui";
 import { useAddToCart } from "@/hooks/use-cart";
+import { errorMessage } from "@/lib/api/messages";
 import { isApiError } from "@/lib/api/errors";
 import type { ItemDetail } from "@/lib/api/types";
 import { colorHex, sortSizes } from "@/lib/colors";
@@ -30,9 +31,8 @@ export function ProductDetail({ item, genderLabel }: { item: ItemDetail; genderL
       ? src.map((url, i) => ({
           src: url,
           alt: `${item.name}, ${value.color ?? ""} ${i + 1}`,
-          tint: value.color ? colorHex(value.color) : undefined,
         }))
-      : [{ alt: `${item.name}, ${value.color ?? ""}`, tint: value.color ? colorHex(value.color) : undefined }];
+      : [{ alt: `${item.name}, ${value.color ?? ""}` }];
   }, [item, value.color]);
 
   const sizes = sortSizes(item.sizes).map((size) => {
@@ -41,6 +41,8 @@ export function ProductDetail({ item, genderLabel }: { item: ItemDetail; genderL
   });
 
   const maxQty = Math.max(1, Math.min(model?.availableQuantity ?? 1, 99));
+
+  const isAdmin = status === "authenticated" && user?.role === "ADMIN";
 
   const onAdd = () => {
     if (!model) {
@@ -68,7 +70,7 @@ export function ProductDetail({ item, genderLabel }: { item: ItemDetail; genderL
         onError: (error) => {
           if (isApiError(error) && error.status === 429) return;
           toast.error("Không thêm được vào giỏ", {
-            description: isApiError(error) ? error.message : "Vui lòng thử lại.",
+            description: errorMessage(error),
           });
         },
       },
@@ -98,15 +100,16 @@ export function ProductDetail({ item, genderLabel }: { item: ItemDetail; genderL
                 setQty(1);
                 if (colorChanged) setPhoto(0);
               }}
-              colors={item.colors.map((name) => ({ name, hex: colorHex(name), available: colorInStock(name) }))}
+              colors={item.colors.map((name) => ({ name, hex: colorHex(name, item.colorHexes?.[name]), available: colorInStock(name) }))}
               sizes={sizes}
             />
             <div className="flex flex-wrap items-center gap-3">
-              <QuantityStepper value={qty} onChange={setQty} max={maxQty} disabled={!model} />
-              <Button className="min-w-48 flex-1 sm:flex-none" loading={addToCart.isPending} onClick={onAdd}>
+              <QuantityStepper value={qty} onChange={setQty} max={maxQty} disabled={!model || isAdmin} />
+              <Button className="min-w-48 flex-1 sm:flex-none" loading={addToCart.isPending} onClick={onAdd} disabled={isAdmin}>
                 Thêm vào giỏ
               </Button>
             </div>
+            {isAdmin && <p className="text-body-sm text-ink-muted">Tài khoản quản trị không thể đặt hàng. Đăng nhập bằng tài khoản khách để mua.</p>}
           </>
         ) : (
           <p className="rounded-md border border-line px-4 py-3 text-body-sm text-ink-muted">

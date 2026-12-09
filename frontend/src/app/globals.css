@@ -4,6 +4,8 @@
   --canvas: #f5ebe0;
   --surface: #fffdfa;
   --surface-muted: #f1e4d6;
+  --placeholder: #fbf7f2;
+  --placeholder-ink: #d3c5b7;
   --ink: #2b1d16;
   --ink-muted: #75655a;
   --on-ink: #fffdfa;
@@ -33,6 +35,8 @@
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
+  --color-placeholder: var(--placeholder);
+  --color-placeholder-ink: var(--placeholder-ink);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-on-ink: var(--on-ink);
@@ -85,6 +89,7 @@
 @layer base {
   html {
     background: var(--canvas);
+    scrollbar-gutter: stable;
   }
 
   body {

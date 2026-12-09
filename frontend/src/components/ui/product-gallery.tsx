@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Shirt } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { NoImage } from "./no-image";
 import { cn } from "@/lib/utils";
 import { SafeImage } from "./safe-image";
 
 export interface GalleryImage {
   src?: string;
   alt: string;
-  tint?: string;
 }
 
 export interface ProductGalleryProps {
@@ -19,14 +19,7 @@ export interface ProductGalleryProps {
 }
 
 function Frame({ image, iconClass }: { image: GalleryImage; iconClass: string }) {
-  const placeholder = (
-    <Shirt
-      aria-label={image.alt}
-      strokeWidth={1}
-      className={cn("text-line-strong", iconClass)}
-      style={image.tint ? { fill: image.tint } : undefined}
-    />
-  );
+  const placeholder = <NoImage label={image.alt} className={iconClass} />;
   if (!image.src) return placeholder;
   return <SafeImage src={image.src} alt={image.alt} loading="eager" className="size-full object-cover" fallback={placeholder} />;
 }
@@ -47,8 +40,8 @@ export function ProductGallery({ images, index: controlled, onIndexChange, class
 
   return (
     <div className={cn("flex w-full min-w-0 flex-col gap-3", className)}>
-      <div className="group relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-surface-muted">
-        <Frame image={images[active]} iconClass="size-1/2" />
+      <div className="group relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-placeholder">
+        <Frame image={images[active]} iconClass="size-1/6" />
         {count > 1 && (
           <>
             <button type="button" aria-label="Ảnh trước" onClick={() => go(-1)} className={cn(nav, "left-3")}>
@@ -74,11 +67,11 @@ export function ProductGallery({ images, index: controlled, onIndexChange, class
               aria-label={image.alt}
               onClick={() => setIndex(i)}
               className={cn(
-                "flex aspect-square cursor-pointer items-center justify-center overflow-hidden border bg-surface-muted",
+                "flex aspect-square cursor-pointer items-center justify-center overflow-hidden border bg-placeholder",
                 i === active ? "border-primary" : "border-transparent hover:border-line-strong",
               )}
             >
-              <Frame image={image} iconClass="size-3/5" />
+              <Frame image={image} iconClass="size-1/3" />
             </button>
           ))}
         </div>

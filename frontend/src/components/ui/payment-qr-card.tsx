@@ -148,8 +148,8 @@ export function PaymentQrCard({
         <p className="truncate text-h2">Quét mã để thanh toán</p>
         <span
           className={cn(
-            "inline-flex h-8 w-[136px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm text-body-sm font-semibold tabular-nums",
-            left !== null && left < 120 ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning",
+            "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap text-body-sm font-semibold tabular-nums",
+            left !== null && left < 120 ? "text-danger" : "text-ink-muted",
           )}
         >
           <Clock aria-hidden className="size-4" />
@@ -175,12 +175,12 @@ export function PaymentQrCard({
       </div>
       {paidAmount > 0 && (
         <p className="text-body-sm text-warning">
-          Đã nhận {formatVnd(paidAmount)}. Vui lòng chuyển thêm {formatVnd(Math.max(0, amount - paidAmount))} với cùng
+          Đã nhận {formatVnd(paidAmount)}. Vui lòng chuyển thêm {formatVnd(amount)} với cùng
           nội dung.
         </p>
       )}
       <p className="flex items-center gap-2 text-body-sm text-ink-muted">
-        <LoaderCircle aria-hidden className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
+        <LoaderCircle aria-hidden className="size-4 shrink-0 animate-spin" />
         <span className="truncate">Đang chờ thanh toán, trang sẽ tự cập nhật khi nhận được tiền.</span>
       </p>
     </div>

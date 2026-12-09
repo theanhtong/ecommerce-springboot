@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { CategoryManager } from "@/components/template/category-manager";
-import { AdminPageHeader } from "@/components/template/admin-ui";
+import { CategoryManager } from "@/components/admin/category-manager";
+import { AdminPageHeader } from "@/components/admin/admin-ui";
+
+export const instant = false;
 
 export const metadata: Metadata = { title: "Danh mục" };
 

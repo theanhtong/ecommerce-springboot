@@ -56,7 +56,7 @@ async function Product({ params }: { params: PageProps<"/products/[slug]">["para
 
 function DetailSkeleton() {
   return (
-    <div aria-busy className="grid animate-pulse gap-10 pt-14 motion-reduce:animate-none md:grid-cols-2 md:gap-12">
+    <div aria-busy className="grid animate-pulse gap-10 pt-14 md:grid-cols-2 md:gap-12">
       <div className="aspect-[3/4] bg-surface-muted" />
       <div className="flex flex-col gap-4">
         <div className="h-9 w-2/3 rounded-sm bg-surface-muted" />

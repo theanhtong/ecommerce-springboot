@@ -9,9 +9,10 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   hint?: string;
   error?: string;
   options: Array<{ value: string; label: string }>;
+  compact?: boolean;
 }
 
-export function Select({ label, hint, error, options, id, className, ...rest }: SelectProps) {
+export function Select({ label, hint, error, options, compact, id, className, ...rest }: SelectProps) {
   const autoId = useId();
   const selectId = id ?? autoId;
   const message = error ?? hint;
@@ -27,7 +28,8 @@ export function Select({ label, hint, error, options, id, className, ...rest }: 
           id={selectId}
           aria-invalid={error ? true : undefined}
           className={cn(
-            "h-11 w-full min-w-0 cursor-pointer appearance-none rounded-sm border bg-surface pl-3 pr-9 text-ink outline-none",
+            compact ? "h-10 text-body-sm" : "h-11",
+            "w-full min-w-0 cursor-pointer appearance-none rounded-sm border bg-surface pl-3 pr-9 text-ink outline-none focus:border-ink",
             error ? "border-danger" : "border-line-strong",
           )}
           {...rest}
@@ -40,7 +42,7 @@ export function Select({ label, hint, error, options, id, className, ...rest }: 
         </select>
         <ChevronDown aria-hidden className="pointer-events-none absolute right-3 size-4 text-ink-muted" />
       </div>
-      <p className={cn("h-5 truncate text-body-sm", error ? "text-danger" : "text-ink-muted")}>{message}</p>
+      {!compact && <p className={cn("h-5 truncate text-body-sm", error ? "text-danger" : "text-ink-muted")}>{message}</p>}
     </div>
   );
 }

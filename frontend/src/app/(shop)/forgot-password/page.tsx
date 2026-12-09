@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthShell } from "@/components/template/auth-shell";
-import { DemoForm } from "@/components/template/demo-form";
-import { Button, Input } from "@/components/ui";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 
 export const metadata: Metadata = { title: "Quên mật khẩu" };
 
@@ -17,12 +16,7 @@ export default function ForgotPasswordPage() {
         </Link>
       }
     >
-      <DemoForm className="gap-1" message="Bản mẫu: email đặt lại mật khẩu sẽ được gửi khi nối API">
-        <Input label="Email" type="email" autoComplete="email" placeholder="ban@example.com" />
-        <Button type="submit" block className="mt-2">
-          Gửi liên kết
-        </Button>
-      </DemoForm>
+      <ForgotPasswordForm />
     </AuthShell>
   );
 }

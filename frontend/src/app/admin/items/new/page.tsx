@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { AdminPageHeader } from "@/components/template/admin-ui";
-import { ItemForm } from "@/components/template/item-form";
+import { AdminPageHeader } from "@/components/admin/admin-ui";
+import { ItemCreate } from "@/components/admin/item-create";
+
+export const instant = false;
 
 export const metadata: Metadata = { title: "Thêm sản phẩm" };
 
@@ -14,7 +16,7 @@ export default function NewItemPage() {
         Sản phẩm
       </Link>
       <AdminPageHeader title="Thêm sản phẩm" />
-      <ItemForm mode="new" />
+      <ItemCreate />
     </>
   );
 }

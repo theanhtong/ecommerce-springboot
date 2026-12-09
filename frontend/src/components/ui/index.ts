@@ -1,5 +1,5 @@
 export { Badge, type BadgeProps, type OrderStatus, type PaymentStatus, type Tone } from "./badge";
-export { Button, type ButtonProps } from "./button";
+export { Button, linkButtonClass, type ButtonProps } from "./button";
 export { Input, type InputProps } from "./input";
 export { PaymentQrCard, type PaymentQrCardProps } from "./payment-qr-card";
 export { Price, type PriceProps } from "./price";
@@ -10,5 +10,9 @@ export { QuantityStepper, type QuantityStepperProps } from "./quantity-stepper";
 export { VariantPicker, type VariantColor, type VariantPickerProps, type VariantSize, type VariantValue } from "./variant-picker";
 export { RadioCard, type RadioCardProps } from "./radio-card";
 export { Select, type SelectProps } from "./select";
-export { TemplateNotice } from "./template-notice";
 export { Textarea, type TextareaProps } from "./textarea";
+export { Thumb } from "./thumb";
+export { NoImage } from "./no-image";
+export { confirm, type ConfirmOptions } from "./confirm";
+export { Switch, type SwitchProps } from "./switch";
+export { Modal } from "./modal";

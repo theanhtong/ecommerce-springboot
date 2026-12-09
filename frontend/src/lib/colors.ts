@@ -1,12 +1,13 @@
 const COLOR_HEX: Record<string, string> = {
-  "đen": "#1f1f1f",
+  "đen": "#262422",
   "trắng": "#f4f1ea",
-  "xám": "#8a8a8a",
+  "xám": "#8f8c88",
   "ghi": "#9a9a95",
   "xanh": "#3d5a80",
-  "xanh navy": "#1f2f4f",
+  "xanh navy": "#24324f",
   "navy": "#1f2f4f",
   "xanh dương": "#2f5d9e",
+  "xanh nhạt": "#9fb6cf",
   "xanh lá": "#4f7a4a",
   "rêu": "#6b7045",
   "be": "#d8c3a5",
@@ -20,8 +21,13 @@ const COLOR_HEX: Record<string, string> = {
 };
 
 
-export function colorHex(name: string): string {
-  return COLOR_HEX[name.trim().toLowerCase()] ?? "#c9c9c9";
+
+export function suggestHex(name: string): string | null {
+  return COLOR_HEX[name.trim().toLowerCase()] ?? null;
+}
+
+export function colorHex(name: string, hex?: string | null): string {
+  return hex || (COLOR_HEX[name.trim().toLowerCase()] ?? "#c9c9c9");
 }
 
 const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];

@@ -16,7 +16,7 @@ export function RadioCard({ title, description, aside, className, checked, ...re
         className,
       )}
     >
-      <input type="radio" checked={checked} className="mt-1 size-4 shrink-0 cursor-pointer accent-[var(--ink)]" {...rest} />
+      <input type="radio" checked={checked} className="mt-1 size-4 shrink-0 cursor-pointer accent-[var(--primary)]" {...rest} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="font-semibold">{title}</span>
         {description && <span className="text-body-sm text-ink-muted">{description}</span>}

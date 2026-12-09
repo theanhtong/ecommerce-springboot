@@ -50,7 +50,7 @@ const SWATCHES = [
   { name: "Be", hex: "#d8c3a5", available: false },
 ];
 
-const GALLERY = SWATCHES.map((c) => ({ alt: `Áo Thun Basic, ${c.name}`, tint: c.hex }));
+const GALLERY = SWATCHES.map((c) => ({ alt: `Áo Thun Basic, ${c.name}` }));
 
 const ORDER: OrderStatus[] = ["PENDING", "CONFIRMED", "SHIPPING", "DELIVERED", "CANCELLED", "RETURNED"];
 const PAYMENT: PaymentStatus[] = ["UNPAID", "PAID", "FAILED", "REFUNDED"];
@@ -75,7 +75,7 @@ export function Showcase() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const id = setTimeout(() => setExpiresAt(new Date(Date.now() + 30 * 60 * 1000).toISOString()), 0);
+    const id = setTimeout(() => setExpiresAt(new Date(Date.now() + 10 * 60 * 1000).toISOString()), 0);
     return () => clearTimeout(id);
   }, []);
 
@@ -260,7 +260,7 @@ export function Showcase() {
           </div>
         </Section>
 
-        <Section id="payment" title="Thanh toán" note="QR SePay, đếm ngược 30 phút; khi API báo PAID thì chuyển sang khung thành công.">
+        <Section id="payment" title="Thanh toán" note="QR SePay, đếm ngược 10 phút; khi API báo PAID thì chuyển sang khung thành công.">
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <PaymentQrCard
               orderCode="DH261208SBPRUX"

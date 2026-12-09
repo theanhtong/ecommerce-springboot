@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Shirt } from "lucide-react";
+import { NoImage } from "./no-image";
 import { cn } from "@/lib/utils";
 import { Badge, type Tone } from "./badge";
 import { Price } from "./price";
@@ -32,22 +32,22 @@ export function ProductCard({
 }: ProductCardProps) {
   const body = (
     <>
-      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-surface-muted">
+      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-placeholder">
         {image ? (
           <SafeImage
             src={image}
             alt={name}
             className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            fallback={<Shirt aria-hidden strokeWidth={1} className="size-1/2 text-line-strong" />}
+            fallback={<NoImage />}
           />
         ) : (
-          <Shirt aria-hidden strokeWidth={1} className="size-1/2 text-line-strong" />
+          <NoImage />
         )}
         {(badge || soldOut) && (
           <span className="absolute left-2 top-2 flex gap-1">
-            {soldOut && <Badge className="bg-surface">Hết hàng</Badge>}
+            {soldOut && <Badge variant="solid" className="bg-surface">Hết hàng</Badge>}
             {badge && (
-              <Badge tone={badgeTone} className={badgeTone === "neutral" ? "bg-surface" : undefined}>
+              <Badge variant="solid" tone={badgeTone} className={badgeTone === "neutral" ? "bg-surface" : undefined}>
                 {badge}
               </Badge>
             )}

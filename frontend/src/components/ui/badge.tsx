@@ -18,6 +18,15 @@ const statusMap: Record<OrderStatus | PaymentStatus, [Tone, string]> = {
   REFUNDED: ["neutral", "Đã hoàn tiền"],
 };
 
+const texts: Record<Tone, string> = {
+  neutral: "text-ink-muted",
+  accent: "text-accent",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
+  info: "text-info",
+};
+
 const tones: Record<Tone, string> = {
   neutral: "bg-surface-muted text-ink",
   accent: "bg-accent-soft text-accent",
@@ -30,13 +39,17 @@ const tones: Record<Tone, string> = {
 export interface BadgeProps {
   tone?: Tone;
   status?: OrderStatus | PaymentStatus;
+  variant?: "text" | "solid";
   className?: string;
   children?: ReactNode;
 }
 
-export function Badge({ tone, status, className, children }: BadgeProps) {
+export function Badge({ tone, status, variant = "text", className, children }: BadgeProps) {
   const mapped = status ? statusMap[status] : undefined;
   const resolvedTone = tone ?? mapped?.[0] ?? "neutral";
+  if (variant === "text") {
+    return <span className={cn("shrink-0 whitespace-nowrap text-body-sm font-semibold", texts[resolvedTone], className)}>{children ?? mapped?.[1] ?? status}</span>;
+  }
   return (
     <span
       className={cn(

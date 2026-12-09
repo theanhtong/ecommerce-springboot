@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import { CartView } from "@/components/template/cart-view";
-import { TemplateNotice } from "@/components/ui";
+import { RequireAuth } from "@/components/auth/require-auth";
+import { CartGuest } from "@/components/cart/cart-guest";
+import { CartView } from "@/components/cart/cart-view";
 
-export const metadata: Metadata = { title: "Giỏ hàng" };
+export const instant = false;
+
+export const metadata: Metadata = { title: "Giỏ hàng", robots: { index: false } };
 
 export default function CartPage() {
   return (
-    <>
-      <TemplateNotice />
+    <RequireAuth role="CUSTOMER" guest={<CartGuest />}>
       <CartView />
-    </>
+    </RequireAuth>
   );
 }

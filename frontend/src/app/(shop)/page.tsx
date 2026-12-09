@@ -86,7 +86,7 @@ async function Catalog({ searchParams }: { searchParams: PageProps<"/">["searchP
                   name={item.name}
                   price={item.minPrice}
                   image={item.thumbnailUrl ?? undefined}
-                  colors={item.colors.map(colorHex)}
+                  colors={item.colors.map((c) => colorHex(c, item.colorHexes?.[c]))}
                   soldOut={!item.inStock}
                   href={`/products/${item.slug}`}
                 />
@@ -165,7 +165,7 @@ function EmptyState({ query }: { query: CatalogQuery }) {
 
 function CatalogSkeleton() {
   return (
-    <div aria-busy className="animate-pulse motion-reduce:animate-none">
+    <div aria-busy className="animate-pulse">
       <div className="flex flex-col gap-3 pb-6 pt-10 md:pt-14">
         <div className="h-10 w-72 rounded-sm bg-surface-muted" />
         <div className="h-4 w-24 rounded-sm bg-surface-muted" />
