@@ -45,6 +45,9 @@ public class ItemModel {
     @Column(nullable = false, length = 50)
     private String color;
 
+    @Column(name = "color_hex", length = 7)
+    private String colorHex;
+
     @Column(nullable = false, length = 10)
     private String size;
 

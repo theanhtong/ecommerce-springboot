@@ -8,6 +8,7 @@ public record AdminModelResponse(
         Long id,
         String sku,
         String color,
+        String colorHex,
         String size,
         Long price,
         Integer sortOrder,

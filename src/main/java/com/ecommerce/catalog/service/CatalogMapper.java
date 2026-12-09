@@ -49,7 +49,7 @@ public final class CatalogMapper {
     public static AdminItemResponse toAdminItem(Item item, Map<Long, Integer> quantities) {
         List<ItemModel> models = sortedModels(item);
         List<AdminModelResponse> modelResponses = models.stream()
-                .map(m -> new AdminModelResponse(m.getId(), m.getSku(), m.getColor(), m.getSize(), m.getPrice(),
+                .map(m -> new AdminModelResponse(m.getId(), m.getSku(), m.getColor(), m.getColorHex(), m.getSize(), m.getPrice(),
                         m.getSortOrder(), m.getStatus(), quantities.getOrDefault(m.getId(), 0), imageUrls(m)))
                 .toList();
         return new AdminItemResponse(item.getId(), item.getSlug(), item.getName(), item.getDescription(),

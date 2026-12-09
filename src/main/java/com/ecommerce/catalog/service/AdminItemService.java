@@ -151,6 +151,9 @@ public class AdminItemService {
         model.setPrice(request.price());
         model.setSortOrder(request.sortOrder());
         model.setStatus(request.status());
+        if (request.colorHex() != null) {
+            model.setColorHex(request.colorHex().toLowerCase(Locale.ROOT));
+        }
         replaceImages(model, request.images());
         return toResponse(item);
     }
@@ -199,6 +202,13 @@ public class AdminItemService {
         }
         ItemModel model = new ItemModel();
         model.setColor(color);
+        model.setColorHex(request.colorHex() != null
+                ? request.colorHex().toLowerCase(Locale.ROOT)
+                : item.getModels().stream()
+                        .filter(m -> m.getColor().equalsIgnoreCase(color) && m.getColorHex() != null)
+                        .map(ItemModel::getColorHex)
+                        .findFirst()
+                        .orElse(null));
         model.setSize(size);
         model.setSku(sku);
         model.setPrice(request.price());

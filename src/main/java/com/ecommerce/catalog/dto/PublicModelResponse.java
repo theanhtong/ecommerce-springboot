@@ -5,6 +5,7 @@ import java.util.List;
 public record PublicModelResponse(
         Long id,
         String color,
+        String colorHex,
         String size,
         long price,
         int availableQuantity,

@@ -24,6 +24,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +61,8 @@ public class ItemQueryService {
                        c.id AS category_id, c.name AS category_name, c.slug AS category_slug, c.sort_order AS category_sort_order,
                        MIN(m.price) AS min_price, MAX(m.price) AS max_price,
                        BOOL_OR(inv.quantity > 0) AS in_stock,
-                       ARRAY_AGG(DISTINCT m.color ORDER BY m.color) AS colors
+                       ARRAY_AGG(DISTINCT m.color ORDER BY m.color) AS colors,
+                       ARRAY_AGG(DISTINCT m.color || '=' || m.color_hex) FILTER (WHERE m.color_hex IS NOT NULL) AS color_hexes
                 """ + FROM + where
                 + " GROUP BY i.id, c.id"
                 + " ORDER BY " + criteria.sort().orderBy()
@@ -73,7 +75,7 @@ public class ItemQueryService {
         Map<Long, String> thumbnails = thumbnails(rows.stream().map(ItemSummaryResponse::id).toList());
         List<ItemSummaryResponse> content = rows.stream()
                 .map(r -> new ItemSummaryResponse(r.id(), r.slug(), r.name(), r.gender(), r.category(),
-                        r.minPrice(), r.maxPrice(), r.inStock(), r.colors(), thumbnails.get(r.id())))
+                        r.minPrice(), r.maxPrice(), r.inStock(), r.colors(), r.colorHexes(), thumbnails.get(r.id())))
                 .toList();
 
         int totalPages = size == 0 ? 0 : (int) Math.ceil((double) total / size);
@@ -92,19 +94,21 @@ public class ItemQueryService {
         List<PublicModelResponse> modelResponses = models.stream()
                 .map(m -> {
                     int quantity = quantities.getOrDefault(m.getId(), 0);
-                    return new PublicModelResponse(m.getId(), m.getColor(), m.getSize(), m.getPrice(),
+                    return new PublicModelResponse(m.getId(), m.getColor(), m.getColorHex(), m.getSize(), m.getPrice(),
                             quantity, quantity > 0, CatalogMapper.imageUrls(m));
                 })
                 .toList();
         List<String> colors = new ArrayList<>(new LinkedHashSet<>(models.stream().map(ItemModel::getColor).toList()));
         List<String> sizes = new ArrayList<>(new LinkedHashSet<>(models.stream().map(ItemModel::getSize).toList()));
+        Map<String, String> colorHexes = new LinkedHashMap<>();
+        models.stream().filter(m -> m.getColorHex() != null).forEach(m -> colorHexes.putIfAbsent(m.getColor(), m.getColorHex()));
         long minPrice = models.stream().mapToLong(ItemModel::getPrice).min().orElse(0);
         long maxPrice = models.stream().mapToLong(ItemModel::getPrice).max().orElse(0);
         boolean inStock = modelResponses.stream().anyMatch(PublicModelResponse::inStock);
 
         return new ItemDetailResponse(item.getId(), item.getSlug(), item.getName(), item.getDescription(),
                 item.getGender(), CategoryResponse.from(item.getCategory()), minPrice, maxPrice, inStock,
-                CatalogMapper.thumbnail(models).orElse(null), colors, sizes, modelResponses);
+                CatalogMapper.thumbnail(models).orElse(null), colors, colorHexes, sizes, modelResponses);
     }
 
     private String buildWhere(ItemSearchCriteria criteria, Map<String, Object> params) {
@@ -181,7 +185,19 @@ public class ItemQueryService {
                 rs.getString("category_name"), rs.getString("category_slug"), rs.getInt("category_sort_order"));
         return new ItemSummaryResponse(rs.getLong("id"), rs.getString("slug"), rs.getString("name"),
                 Gender.valueOf(rs.getString("gender")), category, rs.getLong("min_price"), rs.getLong("max_price"),
-                rs.getBoolean("in_stock"), colors, null);
+                rs.getBoolean("in_stock"), colors, colorHexes(rs.getArray("color_hexes")), null);
+    }
+
+    private static Map<String, String> colorHexes(Array array) throws SQLException {
+        Map<String, String> result = new LinkedHashMap<>();
+        if (array == null) {
+            return result;
+        }
+        for (String entry : (String[]) array.getArray()) {
+            int split = entry.lastIndexOf('=');
+            result.putIfAbsent(entry.substring(0, split), entry.substring(split + 1));
+        }
+        return result;
     }
 
     private static boolean hasText(String value) {

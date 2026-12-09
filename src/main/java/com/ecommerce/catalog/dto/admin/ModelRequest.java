@@ -3,6 +3,7 @@ package com.ecommerce.catalog.dto.admin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
@@ -12,6 +13,9 @@ public record ModelRequest(
         @NotBlank(message = "Color must not be blank")
         @Size(max = 50, message = "Color must be at most 50 characters")
         String color,
+
+        @Pattern(regexp = "^#[0-9A-Fa-f]{6}$", message = "Color hex must look like #RRGGBB")
+        String colorHex,
 
         @NotBlank(message = "Size must not be blank")
         @Size(max = 10, message = "Size must be at most 10 characters")

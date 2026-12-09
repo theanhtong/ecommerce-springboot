@@ -3,6 +3,7 @@ package com.ecommerce.catalog.dto;
 import com.ecommerce.catalog.entity.Gender;
 
 import java.util.List;
+import java.util.Map;
 
 public record ItemDetailResponse(
         Long id,
@@ -16,6 +17,7 @@ public record ItemDetailResponse(
         boolean inStock,
         String thumbnailUrl,
         List<String> colors,
+        Map<String, String> colorHexes,
         List<String> sizes,
         List<PublicModelResponse> models
 ) {
