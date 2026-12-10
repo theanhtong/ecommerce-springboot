@@ -78,6 +78,15 @@ public class Order {
     @Column(name = "paid_at")
     private Instant paidAt;
 
+    @Column(name = "payment_link_token_hash", length = 64)
+    private String paymentLinkTokenHash;
+
+    @Column(name = "payment_extended", nullable = false)
+    private boolean paymentExtended;
+
+    @Column(name = "payment_shortfall", nullable = false)
+    private long paymentShortfall;
+
     @Column(name = "cancel_reason")
     private String cancelReason;
 

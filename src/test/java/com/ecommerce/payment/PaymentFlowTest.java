@@ -255,6 +255,58 @@ class PaymentFlowTest extends IntegrationTest {
     }
 
     @Test
+    void smallShortfallWithinToleranceCountsAsPaid() throws Exception {
+        String code = placeBankTransfer(1);
+        webhook(payload(TXN.incrementAndGet(), code, 229500, "in", "0123456789"));
+        mvc.perform(as(customerToken, get("/api/orders/{code}/payment", code)))
+                .andExpect(jsonPath("$.data.paymentStatus").value("PAID"))
+                .andExpect(jsonPath("$.data.paidAmount").value(229500));
+        mvc.perform(as(adminToken, get("/api/admin/payments")).param("q", code))
+                .andExpect(jsonPath("$.data.content[0].note").value("Underpaid by 500 VND, within tolerance, treated as paid"));
+        mvc.perform(as(customerToken, get("/api/orders/{code}", code)))
+                .andExpect(jsonPath("$.data.history[1].note")
+                        .value("Bank transfer of 229.500 VND received, order is paid (short by 500 VND within tolerance)"));
+    }
+
+    @Test
+    void adminAssignedPartialPaymentGetsOneLongerDeadlineAndAPublicLink() throws Exception {
+        String code = placeBankTransfer(1);
+        webhook(payload(TXN.incrementAndGet(), "chuyen khoan thieu ma", 100000, "in", "0123456789"));
+        Long paymentId = id(mvc.perform(as(adminToken, get("/api/admin/payments")).param("result", "UNMATCHED")
+                .param("q", "thieu ma")).andReturn().getResponse().getContentAsString(), "$.data.content[0].id");
+        mvc.perform(as(adminToken, post("/api/admin/payments/{id}/assign", paymentId))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"orderCode\":\"" + code + "\"}"))
+                .andExpect(status().isOk());
+
+        Instant deadline = Instant.parse(com.jayway.jsonpath.JsonPath.read(mvc.perform(as(customerToken,
+                get("/api/orders/{code}/payment", code))).andReturn().getResponse().getContentAsString(), "$.data.expiresAt"));
+        assertThat(deadline).isAfter(Instant.now().plusSeconds(23 * 3600));
+
+        String body = events.stream(EmailRequestedEvent.class).map(EmailRequestedEvent::message)
+                .filter(m -> m.subject().equals("Partial payment received for order " + code))
+                .reduce((a, b) -> b).orElseThrow().body();
+        assertThat(body).contains("Deadline: ");
+        String token = body.substring(body.indexOf("/pay/") + 5).lines().findFirst().orElseThrow().trim();
+
+        mvc.perform(get("/api/pay/{token}", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.orderCode").value(code))
+                .andExpect(jsonPath("$.data.remainingAmount").value(130000))
+                .andExpect(jsonPath("$.data.qrImageUrl").value(containsString("amount=130000")));
+        mvc.perform(get("/api/pay/{token}", "not-a-real-token")).andExpect(status().isNotFound());
+
+        webhook(payload(TXN.incrementAndGet(), code, 50000, "in", "0123456789"));
+        mvc.perform(get("/api/pay/{token}", token))
+                .andExpect(jsonPath("$.data.remainingAmount").value(80000))
+                .andExpect(jsonPath("$.data.expiresAt").value(deadline.toString()));
+
+        webhook(payload(TXN.incrementAndGet(), code, 80000, "in", "0123456789"));
+        mvc.perform(get("/api/pay/{token}", token))
+                .andExpect(jsonPath("$.data.paymentStatus").value("PAID"))
+                .andExpect(jsonPath("$.data.qrImageUrl").value(nullValue()));
+    }
+
+    @Test
     void unpaidOrdersExpireAndLateTransfersNeedRefund() throws Exception {
         String code = placeBankTransfer(2);
         assertThat(stock()).isEqualTo(3);

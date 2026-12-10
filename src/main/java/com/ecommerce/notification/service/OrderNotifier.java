@@ -21,6 +21,9 @@ public class OrderNotifier {
     private final ApplicationEventPublisher publisher;
     private final MailProperties mailProperties;
 
+    private static final java.time.format.DateTimeFormatter DEADLINE = java.time.format.DateTimeFormatter
+            .ofPattern("HH:mm dd/MM/yyyy").withZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+
     public void orderPlaced(Order order) {
         StringBuilder body = new StringBuilder();
         body.append("Hi ").append(order.getUser().getFullName()).append(",\n\n")
@@ -60,7 +63,7 @@ public class OrderNotifier {
         publish(order, "Order " + order.getCode() + " is now " + status, body.toString());
     }
 
-    public void paymentReceived(Order order, long amount, long remaining) {
+    public void paymentReceived(Order order, long amount, long remaining, String paymentLinkToken) {
         StringBuilder body = new StringBuilder();
         body.append("Hi ").append(order.getUser().getFullName()).append(",\n\n")
                 .append("We received your bank transfer of ").append(money(amount))
@@ -68,6 +71,14 @@ public class OrderNotifier {
         if (remaining > 0) {
             body.append("Your order total is ").append(money(order.getTotal())).append(", please transfer the remaining ")
                     .append(money(remaining)).append(" with the content ").append(order.getCode()).append(".\n");
+            if (order.getPaymentExpiresAt() != null) {
+                body.append("Deadline: ").append(DEADLINE.format(order.getPaymentExpiresAt()))
+                        .append(" (Vietnam time). The order is cancelled and refunded if it is not fully paid by then.\n");
+            }
+            if (paymentLinkToken != null) {
+                body.append("Pay the rest with a QR code, no login needed: ")
+                        .append(mailProperties.link("/pay/" + paymentLinkToken)).append('\n');
+            }
         } else {
             body.append("Your order is now paid and will be confirmed shortly.\n");
         }

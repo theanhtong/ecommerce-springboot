@@ -57,7 +57,7 @@ public class StatsService {
         List<StatsOverviewResponse.DailyStat> daily = jdbc.sql("""
                         SELECT d::date AS day,
                                COUNT(o.id) AS orders,
-                               COALESCE(SUM(o.total) FILTER (WHERE o.status = 'DELIVERED'), 0) AS revenue
+                               COALESCE(SUM(o.total - o.payment_shortfall) FILTER (WHERE o.status = 'DELIVERED'), 0) AS revenue
                         FROM generate_series(CAST(:fromDate AS date), CAST(:toDate AS date), interval '1 day') d
                         LEFT JOIN orders o
                                ON (o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d::date
@@ -112,7 +112,7 @@ public class StatsService {
     }
 
     private long sumTotal(Range range, String condition) {
-        return jdbc.sql("SELECT COALESCE(SUM(total), 0) FROM orders WHERE " + condition
+        return jdbc.sql("SELECT COALESCE(SUM(total - payment_shortfall), 0) FROM orders WHERE " + condition
                         + " AND created_at >= :start AND created_at < :end")
                 .param("start", range.start()).param("end", range.end())
                 .query(Long.class).single();

@@ -8,7 +8,7 @@ const EXACT: Record<string, string> = {
 };
 
 const PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
-  [/^Bank transfer of ([\d.]+)(?: VND)? received, order is paid(?: \(overpaid by ([\d.]+)(?: VND)?\))?$/, (m) => `Đã nhận chuyển khoản ${vnd(m[1])}${m[2] ? `, dư ${vnd(m[2])}` : ""}`],
+  [/^Bank transfer of ([\d.]+)(?: VND)? received, order is paid(?: \(overpaid by ([\d.]+)(?: VND)?\))?(?: \(short by ([\d.]+)(?: VND)? within tolerance\))?$/, (m) => `Đã nhận chuyển khoản ${vnd(m[1])}${m[2] ? `, dư ${vnd(m[2])}` : ""}${m[3] ? `, thiếu ${vnd(m[3])} được bỏ qua` : ""}`],
   [/^Partial bank transfer of ([\d.]+)(?: VND)? received, ([\d.]+)(?: VND)? remaining$/, (m) => `Đã nhận ${vnd(m[1])}, còn thiếu ${vnd(m[2])}`],
   [/^Partial payment of ([\d.]+)(?: VND)? was received, refund required$/, (m) => `Đã nhận trước ${vnd(m[1])}, cần hoàn tiền cho khách`],
   [/^Extra bank transfer of ([\d.]+)(?: VND)? received, refund required$/, (m) => `Nhận thêm chuyển khoản ${vnd(m[1])}, cần hoàn tiền`],

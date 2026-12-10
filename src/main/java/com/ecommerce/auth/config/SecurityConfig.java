@@ -73,7 +73,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/items/**", "/uploads/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/items/**", "/api/pay/**", "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.GET, API_DOCS_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, PAYMENT_WEBHOOKS).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

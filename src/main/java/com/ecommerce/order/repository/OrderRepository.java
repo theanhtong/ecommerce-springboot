@@ -23,6 +23,8 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
     @EntityGraph(attributePaths = {"address", "user"})
     Optional<Order> findByCode(String code);
 
+    Optional<Order> findByPaymentLinkTokenHash(String paymentLinkTokenHash);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.code = :code")
     Optional<Order> findWithLockByCode(@Param("code") String code);

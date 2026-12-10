@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.time.Duration;
 
 @ConfigurationProperties(prefix = "app.payment")
-public record PaymentProperties(Duration expireAfter, boolean expiryJobEnabled, Sepay sepay) {
+public record PaymentProperties(Duration expireAfter, Duration assignExpireAfter, long tolerance, boolean expiryJobEnabled, Sepay sepay) {
 
     public boolean bankTransferEnabled() {
         return sepay != null && sepay.configured();

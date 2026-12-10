@@ -139,7 +139,13 @@ export function PaymentQrCard({
     );
   }
 
-  const mm = left === null ? "--:--" : `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const mm =
+    left === null
+      ? "--:--"
+      : left >= 3600
+        ? `${Math.floor(left / 3600)}:${pad(Math.floor((left % 3600) / 60))}:${pad(left % 60)}`
+        : `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
   const expired = left === 0;
 
   return (

@@ -1,10 +1,12 @@
 package com.ecommerce.payment.service;
 
+import com.ecommerce.auth.service.RefreshTokenGenerator;
 import com.ecommerce.common.exception.BadRequestException;
 import com.ecommerce.common.exception.BusinessException;
 import com.ecommerce.common.exception.NotFoundException;
 import com.ecommerce.common.response.PageResponse;
 import com.ecommerce.order.entity.Order;
+import com.ecommerce.order.entity.OrderStatus;
 import com.ecommerce.order.entity.PaymentMethod;
 import com.ecommerce.order.entity.PaymentStatus;
 import com.ecommerce.order.repository.OrderRepository;
@@ -24,7 +26,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
-
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -39,6 +41,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final PaymentApplier paymentApplier;
+    private final RefreshTokenGenerator tokenGenerator;
 
     @Transactional(readOnly = true)
     public PaymentInfoResponse info(Long userId, String code) {
@@ -47,10 +50,23 @@ public class PaymentService {
         if (order.getPaymentMethod() != PaymentMethod.BANK_QR) {
             throw new BadRequestException("This order is paid on delivery");
         }
+        return toInfo(order);
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentInfoResponse linkInfo(String token) {
+        Order order = orderRepository.findByPaymentLinkTokenHash(tokenGenerator.hash(token))
+                .orElseThrow(() -> new NotFoundException("Payment link is invalid or has expired"));
+        return toInfo(order);
+    }
+
+    private PaymentInfoResponse toInfo(Order order) {
         PaymentProperties.Sepay sepay = properties.sepay();
         long paid = paymentRepository.sumByOrderAndResult(order.getId(), PaymentResult.APPLIED);
         long remaining = Math.max(order.getTotal() - paid, 0);
         boolean awaiting = order.getPaymentStatus() == PaymentStatus.UNPAID && remaining > 0
+                && order.getStatus() == OrderStatus.PENDING
+                && (order.getPaymentExpiresAt() == null || order.getPaymentExpiresAt().isAfter(Instant.now()))
                 && properties.bankTransferEnabled();
         String qr = awaiting
                 ? UriComponentsBuilder.fromUriString(sepay.qrBaseUrl())

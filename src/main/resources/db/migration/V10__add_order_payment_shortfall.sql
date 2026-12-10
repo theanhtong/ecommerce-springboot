@@ -1,0 +1,1 @@
+ALTER TABLE orders ADD COLUMN payment_shortfall BIGINT NOT NULL DEFAULT 0;

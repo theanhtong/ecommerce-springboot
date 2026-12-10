@@ -1,9 +1,10 @@
 import { isApiError } from "./errors";
 
 const MESSAGES: Record<string, string> = {
-  "Please verify your email before logging in": "Tài khoản chưa được kích hoạt. Mở email chúng tôi đã gửi và bấm liên kết xác thực để đăng nhập.",
   "Invalid email or password": "Email hoặc mật khẩu không đúng.",
   "Account is locked, please contact the shop": "Tài khoản đã bị khoá, vui lòng liên hệ shop.",
+  "Payment link is invalid or has expired": "Liên kết thanh toán không hợp lệ hoặc đã hết hạn.",
+  "Please verify your email before logging in": "Tài khoản chưa được kích hoạt. Mở email chúng tôi đã gửi và bấm liên kết xác thực để đăng nhập.",
   "Email is already registered": "Email này đã được đăng ký.",
   "Reset link is invalid or has expired": "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",
   "Verification link is invalid or has expired": "Liên kết xác thực không hợp lệ hoặc đã hết hạn.",
