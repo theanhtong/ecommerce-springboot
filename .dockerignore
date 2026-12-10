@@ -1,0 +1,13 @@
+.git
+.github
+.idea
+.vscode
+.env
+.env.*
+target
+uploads
+backups
+frontend
+scripts
+deploy
+*.md
