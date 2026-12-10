@@ -39,7 +39,7 @@ export function useStats(from: string, to: string) {
   return { overview, top, low };
 }
 
-export function useAdminOrders(query: { status?: OrderStatus; paymentStatus?: PaymentStatus; q?: string; page?: number; size?: number }) {
+export function useAdminOrders(query: { status?: OrderStatus; paymentStatus?: PaymentStatus; q?: string; from?: string; to?: string; page?: number; size?: number }) {
   return usePaged<AdminOrderSummary>("orders", "/admin/orders", query);
 }
 
@@ -51,7 +51,39 @@ export function useAdminPayments(query: { result?: PaymentResult; q?: string; pa
   return usePaged<AdminPayment>("payments", "/admin/payments", query);
 }
 
-export function useAdminCustomers(query: { q?: string; locked?: boolean; page?: number }) {
+const PAYMENT_RESULTS: PaymentResult[] = ["UNMATCHED", "APPLIED", "EXCESS", "LATE"];
+
+export function useCustomerCounts(filter: { from?: string; to?: string }) {
+  return useQuery({
+    queryKey: ["admin", "customer-counts", filter],
+    queryFn: async () => {
+      const [all, active, locked] = await Promise.all(
+        [undefined, false, true].map((locked) =>
+          api<Page<unknown>>("/admin/customers", { query: { ...filter, locked, page: 0, size: 1 } }).then((p) => p.totalElements),
+        ),
+      );
+      return { ALL: all, ACTIVE: active, LOCKED: locked } as Record<string, number>;
+    },
+  });
+}
+
+export function usePaymentCounts() {
+  return useQuery({
+    queryKey: ["admin", "payment-counts"],
+    queryFn: async () => {
+      const totals = await Promise.all(
+        [undefined, ...PAYMENT_RESULTS].map((result) =>
+          api<Page<unknown>>("/admin/payments", { query: { result, page: 0, size: 1 } }).then((p) => p.totalElements),
+        ),
+      );
+      const counts: Record<string, number> = { ALL: totals[0] };
+      PAYMENT_RESULTS.forEach((r, i) => (counts[r] = totals[i + 1]));
+      return counts;
+    },
+  });
+}
+
+export function useAdminCustomers(query: { q?: string; locked?: boolean; from?: string; to?: string; page?: number }) {
   return usePaged<CustomerSummary>("customers", "/admin/customers", query);
 }
 

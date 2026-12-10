@@ -253,6 +253,9 @@ export interface AdminPayment {
   amount: number;
   transferContent: string | null;
   referenceCode: string | null;
+  accountNumber: string | null;
+  subAccount: string | null;
+  description: string | null;
   transactionAt: string | null;
   result: PaymentResult;
   note: string | null;

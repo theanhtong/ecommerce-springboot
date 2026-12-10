@@ -10,7 +10,7 @@ import { errorMessage } from "@/lib/api/messages";
 import type { AdminOrderSummary, OrderStatus } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
 import { cn, formatVnd } from "@/lib/utils";
-import { AdminPageHeader, FilterTabs, Pager, SearchBox } from "./admin-ui";
+import { AdminPageHeader, DateRange, FilterTabs, Pager, SearchBox } from "./admin-ui";
 import { columnHelper, DataTable } from "./data-table";
 
 type Tab = OrderStatus | "ALL";
@@ -62,11 +62,14 @@ export function OrdersTable() {
   const [tab, setTab] = useState<Tab>("ALL");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
+  const [range, setRange] = useState({ from: "", to: "" });
   const q = useDebounced(search.trim());
-  const counts = useOrderCounts("/admin/orders").data;
+  const dates = { from: range.from || undefined, to: range.to || undefined };
+  const counts = useOrderCounts("/admin/orders", true, dates).data;
   const { data, isPending, error, isPlaceholderData } = useAdminOrders({
     status: tab === "ALL" ? undefined : tab,
     q: q || undefined,
+    ...dates,
     page,
   });
 
@@ -82,7 +85,7 @@ export function OrdersTable() {
         }}
         className="mb-4"
       />
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SearchBox
           value={search}
           onChange={(v) => {
@@ -90,6 +93,14 @@ export function OrdersTable() {
             setPage(0);
           }}
           placeholder="Mã đơn, email, tên hoặc số điện thoại"
+        />
+        <DateRange
+          from={range.from}
+          to={range.to}
+          onChange={(r) => {
+            setRange(r);
+            setPage(0);
+          }}
         />
       </div>
       <DataTable

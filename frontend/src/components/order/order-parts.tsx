@@ -64,7 +64,7 @@ export function ShippingBlock({ order }: { order: Order }) {
       <span className="tabular-nums">{order.address.recipientPhone}</span>
       <span className="text-ink-muted">{order.address.fullAddress}</span>
       {order.note && (
-        <span className="mt-2 rounded-sm bg-surface-muted px-3 py-2 text-ink-muted">
+        <span className="mt-2 text-ink-muted">
           <span className="font-semibold text-ink">Ghi chú: </span>
           {order.note}
         </span>
@@ -115,7 +115,7 @@ export function OrderTimeline({ order }: { order: Order }) {
     <ol className="flex flex-col">
       {items.map((h, i) => (
         <li key={i} className="relative flex gap-3 pb-5 last:pb-0">
-          {i < items.length - 1 && <span aria-hidden className="absolute left-[5px] top-4 h-full w-px bg-line" />}
+          {i < items.length - 1 && <span aria-hidden className="absolute left-[5px] top-3 h-full w-px bg-line-strong/50" />}
           <span aria-hidden className={cn("relative mt-1.5 size-[11px] shrink-0 rounded-full border-2", i === 0 ? "border-primary bg-primary" : "border-line-strong bg-surface")} />
           <div className="flex min-w-0 flex-col gap-0.5 text-body-sm">
             <span className={cn("font-semibold", i > 0 && "text-ink-muted")}>{STATUS_LABEL[h.toStatus]}</span>

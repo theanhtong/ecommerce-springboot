@@ -137,6 +137,36 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
   );
 }
 
+export function DateRange({
+  from,
+  to,
+  onChange,
+}: {
+  from: string;
+  to: string;
+  onChange: (range: { from: string; to: string }) => void;
+}) {
+  const input =
+    "h-10 rounded-sm border border-line-strong bg-surface px-3 text-body-sm tabular-nums outline-none focus:border-ink";
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-body-sm text-ink-muted">
+      <label className="flex items-center gap-2">
+        Từ
+        <input type="date" aria-label="Từ ngày" value={from} max={to || undefined} onChange={(e) => onChange({ from: e.target.value, to })} className={input} />
+      </label>
+      <label className="flex items-center gap-2">
+        đến
+        <input type="date" aria-label="Đến ngày" value={to} min={from || undefined} onChange={(e) => onChange({ from, to: e.target.value })} className={input} />
+      </label>
+      {(from || to) && (
+        <button type="button" onClick={() => onChange({ from: "", to: "" })} className="cursor-pointer px-1 font-semibold text-ink-muted hover:text-ink">
+          Xoá lọc ngày
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ErrorRow({ colSpan, message }: { colSpan: number; message: string }) {
   return (
     <tr>

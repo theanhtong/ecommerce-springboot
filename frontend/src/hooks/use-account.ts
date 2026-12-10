@@ -75,13 +75,13 @@ export function useCancelOrder(code: string) {
 
 const ORDER_STATUSES: OrderStatus[] = ["PENDING", "CONFIRMED", "SHIPPING", "DELIVERED", "CANCELLED", "RETURNED"];
 
-export function useOrderCounts(path: "/orders" | "/admin/orders", enabled = true) {
+export function useOrderCounts(path: "/orders" | "/admin/orders", enabled = true, filter: { from?: string; to?: string } = {}) {
   return useQuery({
     enabled,
-    queryKey: [path === "/orders" ? "orders" : "admin", "order-counts", path],
+    queryKey: [path === "/orders" ? "orders" : "admin", "order-counts", path, filter],
     queryFn: async () => {
       const totals = await Promise.all(
-        [undefined, ...ORDER_STATUSES].map((status) => api<Page<unknown>>(path, { query: { status, page: 0, size: 1 } }).then((p) => p.totalElements)),
+        [undefined, ...ORDER_STATUSES].map((status) => api<Page<unknown>>(path, { query: { ...filter, status, page: 0, size: 1 } }).then((p) => p.totalElements)),
       );
       const counts: Record<string, number> = { ALL: totals[0] };
       ORDER_STATUSES.forEach((s, i) => (counts[s] = totals[i + 1]));

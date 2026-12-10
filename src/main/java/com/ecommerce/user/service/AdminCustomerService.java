@@ -20,8 +20,9 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -40,8 +41,11 @@ public class AdminCustomerService {
     private final SessionService sessionService;
     private final JdbcClient jdbc;
 
+    private static final ZoneId SHOP_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
     @Transactional(readOnly = true)
-    public PageResponse<CustomerSummaryResponse> list(String keyword, Boolean locked, int page, int size) {
+    public PageResponse<CustomerSummaryResponse> list(String keyword, Boolean locked, LocalDate from, LocalDate to,
+                                                      int page, int size) {
         Specification<User> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("role"), Role.CUSTOMER));
@@ -55,6 +59,12 @@ public class AdminCustomerService {
             }
             if (locked != null) {
                 predicates.add(locked ? cb.isNotNull(root.get("lockedAt")) : cb.isNull(root.get("lockedAt")));
+            }
+            if (from != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), from.atStartOfDay(SHOP_ZONE).toInstant()));
+            }
+            if (to != null) {
+                predicates.add(cb.lessThan(root.get("createdAt"), to.plusDays(1).atStartOfDay(SHOP_ZONE).toInstant()));
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };

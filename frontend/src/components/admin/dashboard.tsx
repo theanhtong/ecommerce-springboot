@@ -111,10 +111,14 @@ export function Dashboard() {
       {overview.isError && <p className="text-body-sm text-danger">{errorMessage(overview.error)}</p>}
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatTile label="Doanh thu đã giao" value={s ? formatVnd(s.deliveredRevenue) : loading} note="Chỉ tính đơn đã giao" />
-        <StatTile label="Đơn hàng" value={s ? String(s.totalOrders) : loading} note="Đơn tạo trong khoảng này" />
-        <StatTile label="Giá trị đơn đang mở" value={s ? formatVnd(s.openOrderValue) : loading} note="Chưa giao xong" />
-        <StatTile label="Khách hàng mới" value={s ? String(s.newCustomers) : loading} note="Đăng ký trong khoảng này" />
+        <StatTile label="Doanh thu" value={s ? formatVnd(s.deliveredRevenue) : loading} note="Từ đơn đã giao" />
+        <StatTile label="Đơn hàng" value={s ? String(s.totalOrders) : loading} note="Đơn mới đặt" />
+        <StatTile
+          label="Đơn chưa giao"
+          value={s ? formatVnd(s.openOrderValue) : loading}
+          note={s ? `${(s.ordersByStatus.PENDING ?? 0) + (s.ordersByStatus.CONFIRMED ?? 0) + (s.ordersByStatus.SHIPPING ?? 0)} đơn đang xử lý` : ""}
+        />
+        <StatTile label="Khách hàng mới" value={s ? String(s.newCustomers) : loading} note="Tài khoản mới đăng ký" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -174,7 +178,7 @@ const STATUS_SLICES: Array<{ status: OrderStatus; label: string; color: string }
   { status: "CONFIRMED", label: "Đã xác nhận", color: "#2f6fb3" },
   { status: "SHIPPING", label: "Đang giao", color: "#6aa6dc" },
   { status: "DELIVERED", label: "Đã giao", color: "#2e7d46" },
-  { status: "RETURNED", label: "Đã trả hàng", color: "#c4b3a2" },
+  { status: "RETURNED", label: "Đã trả hàng", color: "#a1a1a8" },
   { status: "CANCELLED", label: "Đã huỷ", color: "#c8402f" },
 ];
 
@@ -261,7 +265,7 @@ function RevenueChart({ daily }: { daily: Array<{ date: string; orders: number; 
   const focus = active === null ? null : daily[active];
 
   if (max === 0) {
-    return <p className="flex h-64 items-center justify-center text-body-sm text-ink-muted">Chưa có doanh thu từ đơn đã giao trong khoảng này.</p>;
+    return <p className="flex min-h-64 flex-1 items-center justify-center text-body-sm text-ink-muted">Chưa có doanh thu từ đơn đã giao trong khoảng này.</p>;
   }
   const ticks = [max, max / 2, 0];
   return (

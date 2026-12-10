@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, Minus, Plus } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, confirm, Price, Select, Textarea, Thumb, toast } from "@/components/ui";
+import { Button, confirm, Price, Select, Textarea, Thumb, toast } from "@/components/ui";
 import { OrderInfo, OrderItems, OrderTotals, PageState, Spinner } from "@/components/order/order-parts";
 import { useAdminOrder, useAdminPayments } from "@/hooks/use-admin";
 import { api } from "@/lib/api/client";
@@ -69,12 +69,6 @@ export function AdminOrder({ code }: { code: string }) {
       <AdminPageHeader
         title={order.code}
         description={`${data.customerName} · ${data.customerEmail} · ${formatDateTime(order.createdAt)}`}
-        actions={
-          <>
-            <Badge status={order.status} />
-            <Badge status={order.paymentStatus} />
-          </>
-        }
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-6">

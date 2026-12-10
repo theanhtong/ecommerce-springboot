@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --canvas: #f5ebe0;
-  --surface: #fffdfa;
-  --surface-muted: #f1e4d6;
-  --placeholder: #fbf7f2;
-  --placeholder-ink: #d3c5b7;
-  --ink: #2b1d16;
-  --ink-muted: #75655a;
-  --on-ink: #fffdfa;
-  --line: #eadccd;
-  --line-strong: #b9a593;
-  --primary: #b4532a;
-  --primary-hover: #9a4421;
-  --primary-soft: #f6e3d8;
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f5;
+  --placeholder: #f7f7f8;
+  --placeholder-ink: #c9c9ce;
+  --ink: #141416;
+  --ink-muted: #64646b;
+  --on-ink: #ffffff;
+  --line: #e7e7ea;
+  --line-strong: #8a8a91;
+  --primary: #2042c4;
+  --primary-hover: #1a36a3;
+  --primary-soft: #e9edfb;
   --on-primary: #ffffff;
-  --accent: #2f5d50;
-  --accent-soft: #e2ece8;
+  --accent: #141416;
+  --accent-soft: #f4f4f5;
   --on-accent: #ffffff;
   --success: #2f6b3f;
   --success-soft: #e5f0e3;
@@ -24,10 +24,10 @@
   --warning-soft: #fbedd2;
   --danger: #b0291c;
   --danger-soft: #fbe5e1;
-  --info: #2c5f8a;
-  --info-soft: #e3edf5;
-  --shadow-pop: 0 8px 24px rgba(43, 29, 22, 0.12);
-  --elev-card: 0 1px 2px rgba(43, 29, 22, 0.05), 0 4px 16px rgba(43, 29, 22, 0.06);
+  --info: #0e6a80;
+  --info-soft: #e3f1f4;
+  --shadow-pop: 0 8px 24px rgba(20, 20, 22, 0.12);
+  --elev-card: 0 1px 2px rgba(20, 20, 22, 0.05), 0 4px 16px rgba(20, 20, 22, 0.06);
   color-scheme: light;
 }
 

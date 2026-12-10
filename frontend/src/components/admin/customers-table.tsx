@@ -3,13 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Badge, linkButtonClass } from "@/components/ui";
-import { useAdminCustomers } from "@/hooks/use-admin";
+import { useAdminCustomers, useCustomerCounts } from "@/hooks/use-admin";
 import { useDebounced } from "@/hooks/use-debounced";
 import { errorMessage } from "@/lib/api/messages";
 import type { CustomerSummary } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
 import { cn, formatVnd } from "@/lib/utils";
-import { AdminPageHeader, FilterTabs, Pager, SearchBox } from "./admin-ui";
+import { AdminPageHeader, DateRange, FilterTabs, Pager, SearchBox } from "./admin-ui";
 import { columnHelper, DataTable } from "./data-table";
 
 type Tab = "ALL" | "ACTIVE" | "LOCKED";
@@ -45,10 +45,14 @@ export function CustomersTable() {
   const [tab, setTab] = useState<Tab>("ALL");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
+  const [range, setRange] = useState({ from: "", to: "" });
   const q = useDebounced(search.trim());
+  const dates = { from: range.from || undefined, to: range.to || undefined };
+  const counts = useCustomerCounts(dates).data;
   const { data, isPending, error, isPlaceholderData } = useAdminCustomers({
     q: q || undefined,
     locked: tab === "ALL" ? undefined : tab === "LOCKED",
+    ...dates,
     page,
   });
 
@@ -56,11 +60,13 @@ export function CustomersTable() {
     <>
       <AdminPageHeader title="Khách hàng" description={data ? `${data.totalElements} khách hàng` : undefined} />
       <FilterTabs
-        tabs={[
-          { key: "ALL", label: "Tất cả" },
-          { key: "ACTIVE", label: "Hoạt động" },
-          { key: "LOCKED", label: "Đã khoá" },
-        ]}
+        tabs={(
+          [
+            { key: "ALL", label: "Tất cả" },
+            { key: "ACTIVE", label: "Hoạt động" },
+            { key: "LOCKED", label: "Đã khoá" },
+          ] as Array<{ key: Tab; label: string }>
+        ).map((t) => ({ ...t, count: counts?.[t.key] || undefined }))}
         active={tab}
         onChange={(t) => {
           setTab(t);
@@ -68,7 +74,7 @@ export function CustomersTable() {
         }}
         className="mb-4"
       />
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SearchBox
           value={search}
           onChange={(v) => {
@@ -76,6 +82,14 @@ export function CustomersTable() {
             setPage(0);
           }}
           placeholder="Tên, email, số điện thoại"
+        />
+        <DateRange
+          from={range.from}
+          to={range.to}
+          onChange={(r) => {
+            setRange(r);
+            setPage(0);
+          }}
         />
       </div>
       <DataTable

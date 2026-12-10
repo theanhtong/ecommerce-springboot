@@ -12,6 +12,7 @@ import com.ecommerce.order.entity.PaymentStatus;
 import com.ecommerce.order.repository.OrderRepository;
 import com.ecommerce.payment.config.PaymentProperties;
 import com.ecommerce.payment.dto.PaymentInfoResponse;
+import com.ecommerce.payment.dto.SepayWebhookPayload;
 import com.ecommerce.payment.dto.admin.AdminPaymentResponse;
 import com.ecommerce.payment.entity.Payment;
 import com.ecommerce.payment.entity.PaymentResult;
@@ -26,6 +27,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -121,9 +124,25 @@ public class PaymentService {
         return toAdminResponse(payment);
     }
 
+    private static final JsonMapper RAW_PAYLOAD_READER = JsonMapper.builder().build();
+
     static AdminPaymentResponse toAdminResponse(Payment p) {
+        SepayWebhookPayload raw = readRawPayload(p.getRawPayload());
         return new AdminPaymentResponse(p.getId(), p.getProvider(), p.getProviderTxnId(), p.getGateway(),
-                p.getAmount(), p.getTransferContent(), p.getReferenceCode(), p.getTransactionAt(), p.getResult(),
+                p.getAmount(), p.getTransferContent(), p.getReferenceCode(),
+                raw == null ? null : raw.accountNumber(), raw == null ? null : raw.subAccount(),
+                raw == null ? null : raw.description(), p.getTransactionAt(), p.getResult(),
                 p.getNote(), p.getOrder() == null ? null : p.getOrder().getCode(), p.getCreatedAt());
+    }
+
+    private static SepayWebhookPayload readRawPayload(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return RAW_PAYLOAD_READER.readValue(raw, SepayWebhookPayload.class);
+        } catch (JacksonException e) {
+            return null;
+        }
     }
 }

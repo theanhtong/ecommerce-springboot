@@ -145,20 +145,21 @@ export function MyOrderDetail({ code }: { code: string }) {
           </div>
         </section>
 
-        <section className="grid gap-6 p-6 sm:grid-cols-2 md:px-8">
-          <div className="flex flex-col gap-3">
-            <h3 className="text-label uppercase">Giao đến</h3>
-            <ShippingBlock order={order} />
+        <section className="grid gap-8 p-6 sm:grid-cols-2 md:px-8 md:pb-8">
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-3">
+              <h3 className="text-label uppercase">Giao đến</h3>
+              <ShippingBlock order={order} />
+            </div>
+            <div className="flex flex-col gap-3">
+              <h3 className="text-label uppercase">Thanh toán</h3>
+              <PaymentBlock order={order} />
+            </div>
           </div>
-          <div className="flex flex-col gap-3">
-            <h3 className="text-label uppercase">Thanh toán</h3>
-            <PaymentBlock order={order} />
+          <div className="flex flex-col gap-4">
+            <h3 className="text-label uppercase">Lịch sử đơn hàng</h3>
+            <OrderTimeline order={order} />
           </div>
-        </section>
-
-        <section className="flex flex-col gap-4 p-6 md:px-8 md:pb-8">
-          <h3 className="text-label uppercase">Lịch sử đơn hàng</h3>
-          <OrderTimeline order={order} />
         </section>
       </article>
     </div>
