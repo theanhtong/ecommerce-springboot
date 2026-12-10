@@ -42,7 +42,7 @@ export function VerifyEmailStatus() {
   const resend = async () => {
     setResending(true);
     try {
-      await resendVerification();
+      if (user) await resendVerification(user.email);
       toast.success("Đã gửi lại email xác thực");
     } catch (err) {
       toast.error(errorMessage(err));
@@ -66,7 +66,9 @@ export function VerifyEmailStatus() {
         <CircleCheck aria-hidden strokeWidth={1.5} className="size-12 text-success" />
         <div className="flex flex-col gap-1">
           <p className="text-h2">Email đã được xác thực</p>
-          <p className="text-ink-muted">Tài khoản của bạn đã sẵn sàng để đặt hàng.</p>
+          <p className="text-ink-muted">
+            {status === "authenticated" && user ? `Bạn đã được đăng nhập với tài khoản ${user.email}.` : "Tài khoản của bạn đã sẵn sàng để đặt hàng."}
+          </p>
         </div>
         <Link href="/" className="inline-flex h-11 items-center rounded-sm bg-primary px-6 font-semibold text-on-primary hover:bg-primary-hover">
           Bắt đầu mua sắm
@@ -88,10 +90,11 @@ export function VerifyEmailStatus() {
         </Button>
       ) : status === "guest" ? (
         <p className="text-body-sm text-ink-muted">
-          <Link href="/login?next=/account" className="font-semibold text-ink underline underline-offset-4">
-            Đăng nhập
-          </Link>{" "}
-          để gửi lại email xác thực.
+          Thử{" "}
+          <Link href="/login" className="font-semibold text-ink underline underline-offset-4">
+            đăng nhập
+          </Link>
+          : nếu tài khoản chưa kích hoạt, trang đăng nhập sẽ có nút gửi lại email xác thực.
         </p>
       ) : null}
     </div>

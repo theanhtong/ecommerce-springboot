@@ -26,11 +26,11 @@ export function HeaderActions() {
           {status === "loading" ? "" : status === "authenticated" ? user?.fullName : "Đăng nhập"}
         </span>
       </Link>
-      {user?.role !== "ADMIN" && (
+      {customer && (
         <>
           <HeaderLink href="/cart" icon={ShoppingBag} label="Giỏ hàng" count={count} ariaLabel={`Giỏ hàng, ${count} sản phẩm`} />
           <HeaderLink
-            href={customer ? "/account/orders" : "/login?next=%2Faccount%2Forders"}
+            href="/account/orders"
             icon={Package}
             label="Đơn hàng"
             count={openOrders}

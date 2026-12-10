@@ -200,11 +200,13 @@ class AuthFlowTest extends IntegrationTest {
     }
 
     private org.springframework.test.web.servlet.ResultActions register(String email) throws Exception {
-        return mvc.perform(post("/api/auth/register")
+        org.springframework.test.web.servlet.ResultActions result = mvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"email":"%s","password":"%s","fullName":"Test User"}
                         """.formatted(email, PASSWORD)));
+        markVerified(email);
+        return result;
     }
 
     private org.springframework.test.web.servlet.ResultActions login(String email, String password) throws Exception {

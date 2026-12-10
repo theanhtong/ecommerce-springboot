@@ -29,6 +29,7 @@ class ProfileFlowTest extends IntegrationTest {
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\",\"password\":\"%s\",\"fullName\":\"Old Name\"}".formatted(email, PASSWORD)))
                 .andExpect(status().isCreated());
+        markVerified(email);
     }
 
     @Test

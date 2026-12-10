@@ -23,6 +23,7 @@ public class AuthService {
 
     private static final String INVALID_CREDENTIALS = "Invalid email or password";
     private static final String ACCOUNT_LOCKED = "Account is locked, please contact the shop";
+    private static final String EMAIL_NOT_VERIFIED = "Please verify your email before logging in";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -69,6 +70,7 @@ public class AuthService {
         if (user.get().isLocked()) {
             throw new ForbiddenException(ACCOUNT_LOCKED);
         }
+        ensureVerified(user.get());
         return startSession(user.get(), client);
     }
 
@@ -81,6 +83,7 @@ public class AuthService {
         if (issued.session().getUser().isLocked()) {
             throw new ForbiddenException(ACCOUNT_LOCKED);
         }
+        ensureVerified(issued.session().getUser());
         return toResult(issued.session().getUser(), issued);
     }
 
@@ -103,6 +106,11 @@ public class AuthService {
                 .orElseThrow(() -> new NotFoundException("User not found"));
     }
 
+    @Transactional
+    public AuthResult startSessionAfterVerification(User user, ClientInfo client) {
+        return user.isLocked() ? null : startSession(user, client);
+    }
+
     private AuthResult startSession(User user, ClientInfo client) {
         SessionService.IssuedSession issued = sessionService.create(user, client.userAgent(), client.ipAddress());
         return toResult(user, issued);
@@ -112,6 +120,12 @@ public class AuthService {
         TokenService.AccessToken accessToken = tokenService.issueAccessToken(user, issued.session().getId());
         AuthResponse body = AuthResponse.bearer(accessToken.value(), accessToken.expiresAt(), UserResponse.from(user));
         return new AuthResult(body, issued.rawRefreshToken());
+    }
+
+    private static void ensureVerified(User user) {
+        if (user.getRole() == Role.CUSTOMER && user.getEmailVerifiedAt() == null) {
+            throw new ForbiddenException(EMAIL_NOT_VERIFIED);
+        }
     }
 
     private static String normalizeEmail(String email) {

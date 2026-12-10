@@ -1,5 +1,7 @@
 package com.ecommerce.auth.controller;
 
+import com.ecommerce.auth.dto.ResendVerificationRequest;
+import com.ecommerce.user.entity.User;
 import com.ecommerce.auth.config.AuthProperties;
 import com.ecommerce.auth.dto.AuthResponse;
 import com.ecommerce.auth.dto.ForgotPasswordRequest;
@@ -98,18 +100,23 @@ public class AuthController {
                 .body(ApiResponse.ok(null, "Password has been reset, please log in again"));
     }
 
-    @Operation(summary = "Verify the email address with a token from the verification email")
+    @Operation(summary = "Verify the email address with a token from the verification email and log the user in")
     @PostMapping("/verify-email")
-    public ApiResponse<Void> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        accountEmailService.verifyEmail(request.token());
-        return ApiResponse.ok(null, "Email verified successfully");
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyEmail(@Valid @RequestBody VerifyEmailRequest request,
+                                                                 HttpServletRequest httpRequest) {
+        User user = accountEmailService.verifyEmail(request.token());
+        AuthService.AuthResult result = authService.startSessionAfterVerification(user, clientInfo(httpRequest));
+        if (result == null) {
+            return ResponseEntity.ok(ApiResponse.ok(null, "Email verified successfully"));
+        }
+        return withRefreshCookie(HttpStatus.OK, result, "Email verified successfully");
     }
 
-    @Operation(summary = "Send a new verification email to the current user")
+    @Operation(summary = "Send a new verification email if the account exists and is not verified yet")
     @PostMapping("/resend-verification")
-    public ApiResponse<Void> resendVerification(@AuthenticationPrincipal Jwt jwt) {
-        accountEmailService.sendVerification(userId(jwt));
-        return ApiResponse.ok(null, "Verification email sent");
+    public ApiResponse<Void> resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
+        accountEmailService.resendVerification(request.email());
+        return ApiResponse.ok(null, "If the account needs verification, a new email has been sent");
     }
 
     @Operation(summary = "Get the current user")

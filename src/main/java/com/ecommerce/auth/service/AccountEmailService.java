@@ -85,15 +85,13 @@ public class AccountEmailService {
     }
 
     @Transactional
-    public void sendVerification(Long userId) {
-        User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("User not found"));
-        if (user.getEmailVerifiedAt() != null) {
-            throw new BusinessException("Email is already verified");
+    public void resendVerification(String email) {
+        Optional<User> found = userRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT));
+        if (found.isEmpty() || found.get().isLocked() || found.get().getEmailVerifiedAt() != null
+                || recentlyIssued(found.get(), UserTokenType.EMAIL_VERIFICATION)) {
+            return;
         }
-        if (recentlyIssued(user, UserTokenType.EMAIL_VERIFICATION)) {
-            throw new BusinessException("Please wait a minute before requesting another verification email");
-        }
-        issueVerification(user);
+        issueVerification(found.get());
     }
 
     @Transactional
@@ -111,7 +109,7 @@ public class AccountEmailService {
     }
 
     @Transactional
-    public void verifyEmail(String rawToken) {
+    public User verifyEmail(String rawToken) {
         UserToken token = usableToken(rawToken, UserTokenType.EMAIL_VERIFICATION, INVALID_VERIFY);
         User user = token.getUser();
         Instant now = Instant.now();
@@ -120,6 +118,7 @@ public class AccountEmailService {
             userRepository.saveAndFlush(user);
         }
         tokenRepository.invalidateAll(user.getId(), UserTokenType.EMAIL_VERIFICATION, now);
+        return user;
     }
 
     @Scheduled(cron = "0 15 3 * * *")

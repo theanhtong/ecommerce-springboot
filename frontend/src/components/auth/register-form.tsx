@@ -1,18 +1,26 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { MailCheck } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 import { EMAIL_RE, PHONE_RE, register } from "@/lib/api/auth";
 import { errorMessage, fieldErrors } from "@/lib/api/messages";
+import { useAuth } from "@/providers/auth-provider";
 import { FormAlert } from "./auth-shell";
+import { ResendVerificationButton } from "./resend-verification-button";
 
 export function RegisterForm() {
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [alert, setAlert] = useState<string | null>(null);
   const [doneEmail, setDoneEmail] = useState<string | null>(null);
+  const router = useRouter();
+  const { status, user } = useAuth();
+
+  useEffect(() => {
+    if (status === "authenticated" && user) router.replace(user.role === "ADMIN" ? "/admin" : "/");
+  }, [status, user, router]);
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -58,13 +66,12 @@ export function RegisterForm() {
         <div className="flex flex-col gap-1">
           <p className="text-h2">Kiểm tra hộp thư của bạn</p>
           <p className="text-ink-muted">
-            Chúng tôi đã gửi liên kết xác thực đến <span className="font-semibold text-ink">{doneEmail}</span>. Bạn có thể đăng nhập ngay, nhưng
-            nên xác thực email để nhận thông báo đơn hàng.
+            Chúng tôi đã gửi liên kết kích hoạt đến <span className="font-semibold text-ink">{doneEmail}</span>. Mở email và bấm liên kết để
+            kích hoạt tài khoản, bạn sẽ được đăng nhập ngay sau đó.
           </p>
+          <p className="text-body-sm text-ink-muted">Không thấy email? Xem cả mục Spam, hoặc gửi lại.</p>
         </div>
-        <Link href="/login" className="inline-flex h-11 items-center rounded-sm bg-primary px-6 font-semibold text-on-primary hover:bg-primary-hover">
-          Đăng nhập
-        </Link>
+        <ResendVerificationButton email={doneEmail} />
       </div>
     );
   }

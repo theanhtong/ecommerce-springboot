@@ -22,6 +22,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -45,39 +46,47 @@ class AccountEmailFlowTest extends IntegrationTest {
     }
 
     @Test
-    void registerSendsVerificationEmailAndTokenVerifiesOnce() throws Exception {
+    void unverifiedCustomersCannotLogInUntilTheyVerify() throws Exception {
         EmailMessage mail = lastMailTo(email);
         assertThat(mail.subject()).isEqualTo("Verify your email address");
         assertThat(mail.body()).contains("/verify-email?token=");
         String token = token(mail);
 
-        String accessToken = accessToken(login(PASSWORD).andReturn());
-        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + accessToken))
-                .andExpect(jsonPath("$.data.emailVerified").value(false));
+        login(PASSWORD).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Please verify your email before logging in"));
+        login("wrong-password").andExpect(status().isUnauthorized());
 
-        verify(token).andExpect(status().isOk()).andExpect(jsonPath("$.message").value("Email verified successfully"));
+        String accessToken = JsonPath.read(verify(token).andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Email verified successfully"))
+                .andExpect(jsonPath("$.data.user.emailVerified").value(true))
+                .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("refresh_token=")))
+                .andReturn().getResponse().getContentAsString(), "$.data.accessToken");
         verify(token).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Verification link is invalid or has expired"));
         verify("not-a-real-token").andExpect(status().isBadRequest());
 
         mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + accessToken))
                 .andExpect(jsonPath("$.data.emailVerified").value(true));
-        mvc.perform(post("/api/auth/resend-verification").header("Authorization", "Bearer " + accessToken))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Email is already verified"));
+        login(PASSWORD).andExpect(status().isOk());
     }
 
     @Test
-    void resendVerificationIsRateLimitedAndRequiresLogin() throws Exception {
-        String accessToken = accessToken(login(PASSWORD).andReturn());
-        mvc.perform(post("/api/auth/resend-verification").header("Authorization", "Bearer " + accessToken))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Please wait a minute before requesting another verification email"));
-        mvc.perform(post("/api/auth/resend-verification")).andExpect(status().isUnauthorized());
+    void resendVerificationIsPublicQuietAndRateLimited() throws Exception {
+        long before = mailsTo(email).size();
+        resend(email).andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("If the account needs verification, a new email has been sent"));
+        assertThat(mailsTo(email)).hasSize((int) before);
+        resend("nobody-" + UUID.randomUUID() + "@test.local").andExpect(status().isOk());
+        resend("not-an-email").andExpect(status().isBadRequest());
+
+        verify(token(lastMailTo(email))).andExpect(status().isOk());
+        resend(email).andExpect(status().isOk());
+        assertThat(mailsTo(email)).hasSize((int) before);
     }
 
     @Test
     void forgotPasswordResetsPasswordAndRevokesSessions() throws Exception {
+        verify(token(lastMailTo(email))).andExpect(status().isOk());
         MvcResult oldLogin = login(PASSWORD).andReturn();
         Cookie oldRefresh = oldLogin.getResponse().getCookie("refresh_token");
         String oldAccess = accessToken(oldLogin);
@@ -145,6 +154,11 @@ class AccountEmailFlowTest extends IntegrationTest {
     private ResultActions reset(String token, String password) throws Exception {
         return mvc.perform(post("/api/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"token\":\"%s\",\"newPassword\":\"%s\"}".formatted(token, password)));
+    }
+
+    private ResultActions resend(String address) throws Exception {
+        return mvc.perform(post("/api/auth/resend-verification").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"%s\"}".formatted(address)));
     }
 
     private ResultActions login(String password) throws Exception {

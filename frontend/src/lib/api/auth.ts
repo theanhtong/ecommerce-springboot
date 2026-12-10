@@ -21,12 +21,13 @@ export function resetPassword(token: string, newPassword: string) {
   return api<void>("/auth/reset-password", { method: "POST", body: { token, newPassword } });
 }
 
-export function verifyEmail(token: string) {
-  return api<void>("/auth/verify-email", { method: "POST", body: { token } });
+export async function verifyEmail(token: string) {
+  const session = await api<AuthSession | null>("/auth/verify-email", { method: "POST", body: { token } });
+  if (session?.accessToken) setSession(session);
 }
 
-export function resendVerification() {
-  return api<void>("/auth/resend-verification", { method: "POST" });
+export function resendVerification(email: string) {
+  return api<void>("/auth/resend-verification", { method: "POST", body: { email } });
 }
 
 export function getMe() {

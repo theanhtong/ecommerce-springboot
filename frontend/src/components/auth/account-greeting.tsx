@@ -14,7 +14,7 @@ export function AccountGreeting() {
   const resend = async () => {
     setSending(true);
     try {
-      await resendVerification();
+      await resendVerification(user.email);
       toast.success("Đã gửi lại email xác thực", { description: user.email });
     } catch (err) {
       toast.error(errorMessage(err));

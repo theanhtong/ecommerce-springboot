@@ -7,7 +7,9 @@ import { Button, Input } from "@/components/ui";
 import { EMAIL_RE, login, safeNext } from "@/lib/api/auth";
 import { errorMessage, fieldErrors } from "@/lib/api/messages";
 import { useAuth } from "@/providers/auth-provider";
+import { isApiError } from "@/lib/api/errors";
 import { FormAlert } from "./auth-shell";
+import { ResendVerificationButton } from "./resend-verification-button";
 
 export function LoginForm() {
   const router = useRouter();
@@ -16,6 +18,7 @@ export function LoginForm() {
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [alert, setAlert] = useState<string | null>(null);
+  const [unverified, setUnverified] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === "authenticated" && user && !pending) {
@@ -35,6 +38,7 @@ export function LoginForm() {
     if (!password) local.password = "Vui lòng nhập mật khẩu.";
     setErrors(local);
     setAlert(null);
+    setUnverified(null);
     if (Object.keys(local).length) return;
 
     setPending(true);
@@ -44,6 +48,7 @@ export function LoginForm() {
     } catch (err) {
       setErrors(fieldErrors(err));
       setAlert(errorMessage(err));
+      if (isApiError(err) && err.message === "Please verify your email before logging in") setUnverified(email);
       setPending(false);
     }
   };
@@ -51,8 +56,9 @@ export function LoginForm() {
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-1">
       {alert && (
-        <div className="mb-4">
+        <div className="mb-4 flex flex-col items-start gap-3">
           <FormAlert>{alert}</FormAlert>
+          {unverified && <ResendVerificationButton email={unverified} />}
         </div>
       )}
       <Input name="email" label="Email" type="email" autoComplete="email" placeholder="ban@example.com" error={errors.email} />

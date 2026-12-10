@@ -56,8 +56,16 @@ public abstract class IntegrationTest {
         user.setPasswordHash(passwordEncoder.encode(PASSWORD));
         user.setFullName("Test " + role.name());
         user.setRole(role);
+        user.setEmailVerifiedAt(java.time.Instant.now());
         userRepository.save(user);
         return email;
+    }
+
+    protected void markVerified(String email) {
+        userRepository.findByEmail(email).ifPresent(user -> {
+            user.setEmailVerifiedAt(java.time.Instant.now());
+            userRepository.save(user);
+        });
     }
 
     protected String tokenFor(String email) throws Exception {

@@ -107,7 +107,7 @@ class AdminToolsFlowTest extends IntegrationTest {
                 .andExpect(jsonPath("$.data.content[0].orderCount").value(2))
                 .andExpect(jsonPath("$.data.content[0].deliveredSpent").value(330000))
                 .andExpect(jsonPath("$.data.content[0].locked").value(false))
-                .andExpect(jsonPath("$.data.content[0].emailVerified").value(false));
+                .andExpect(jsonPath("$.data.content[0].emailVerified").value(true));
 
         mvc.perform(as(adminToken, get("/api/admin/customers/{id}", customerId)))
                 .andExpect(status().isOk())
